@@ -7,6 +7,11 @@ from pathlib import Path
 SCALE = 100_000_000
 
 
+class Metrics(ct.Structure):
+    _fields_ = [(name, ct.c_double) for name in ("mid", "spread", "buy_usd", "sell_usd")]
+    _fields_ += [(name, ct.c_bool) for name in ("buy_covered", "sell_covered")]
+
+
 class Level(ct.Structure):
     _fields_ = [("price", ct.c_int64), ("quantity", ct.c_int64), ("digits", ct.c_char * 42)]
 
@@ -23,7 +28,9 @@ def load_library():
         "book_reset": (None, ct.c_void_p, ct.c_bool),
         "book_set": (ct.c_bool, ct.c_void_p, ct.c_bool, ct.c_int64, ct.c_int64, ct.c_char_p),
         "book_finish": (ct.c_uint32, ct.c_void_p),
-        "book_valid": (ct.c_bool, ct.c_void_p),
+        "book_truncated": (ct.c_bool, ct.c_void_p, ct.c_bool),
+        "book_mark_truncated": (None, ct.c_void_p, ct.c_bool, ct.c_bool),
+        "book_metrics": (ct.c_bool, ct.c_void_p, ct.POINTER(Metrics)),
         "book_levels": (ct.c_size_t, ct.c_void_p, ct.c_bool, ct.POINTER(ct.POINTER(Level))),
     }
     for name, (result, *arguments) in signatures.items():
@@ -83,10 +90,16 @@ class Book:
             self.invalidate()
             raise
         self.ready = True
-        self.status = "valid" if self.valid() else "invalid"
+        self.status = "valid" if self.metrics() else "invalid"
 
     def valid(self):
-        return self.library.book_valid(self.handle)
+        return self.metrics() is not None
+
+    def metrics(self):
+        result = Metrics()
+        if self.library.book_metrics(self.handle, ct.byref(result)):
+            return result
+        return None
 
     def levels(self, bid):
         levels = ct.POINTER(Level)()
@@ -99,6 +112,7 @@ class Book:
             levels = ct.POINTER(Level)()
             count = self.library.book_levels(self.handle, bid, ct.byref(levels))
             sides.append({
+                "truncated": self.library.book_truncated(self.handle, bid),
                 "levels": [(levels[i].price, levels[i].quantity, levels[i].digits.decode())
                            for i in range(count)],
             })
@@ -111,3 +125,4 @@ class Book:
             for price, quantity, digits in side["levels"]:
                 if not self.library.book_set(self.handle, bid, price, quantity, digits.encode()):
                     raise ValueError("invalid book checkpoint")
+            self.library.book_mark_truncated(self.handle, bid, side.get("truncated", bool(self.depth)))

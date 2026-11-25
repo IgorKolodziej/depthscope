@@ -1,9 +1,11 @@
-/* Prices and quantities use exact 10^-8 units for source validation. */
+/* Prices and quantities use 10^-8 units. Band comparisons are exact. */
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <zlib.h>
+
+#define SCALE 100000000.0L
 
 typedef struct {
     int64_t price, quantity;
@@ -13,6 +15,7 @@ typedef struct {
 typedef struct {
     Level *levels;
     size_t count, capacity;
+    bool truncated;
 } Side;
 
 typedef struct {
@@ -20,6 +23,11 @@ typedef struct {
     size_t depth; /* zero for the full Coinbase book */
     bool initialized;
 } Book;
+
+typedef struct {
+    double mid, spread, buy_usd, sell_usd;
+    bool buy_covered, sell_covered;
+} Metrics;
 
 Book *book_create(size_t depth) {
     Book *book = calloc(1, sizeof(*book));
@@ -37,6 +45,7 @@ void book_destroy(Book *book) {
 void book_reset(Book *book, bool initialized) {
     for (size_t i = 0; i < 2; ++i) {
         book->sides[i].count = 0;
+        book->sides[i].truncated = false;
     }
     book->initialized = initialized;
 }
@@ -85,6 +94,7 @@ uint32_t book_finish(Book *book) {
         Side *side = &book->sides[i];
         if (side->count >= book->depth) {
             side->count = book->depth;
+            side->truncated = true;
         }
         for (size_t j = 0; j < side->count && j < 10; ++j) {
             const char *digits = side->levels[j].checksum_digits;
@@ -94,13 +104,48 @@ uint32_t book_finish(Book *book) {
     return (uint32_t) checksum;
 }
 
-bool book_valid(const Book *book) {
+static bool in_band(int64_t price, __int128 boundary, bool bid) {
+    __int128 scaled = (__int128) price * 2000;
+    return bid ? scaled >= boundary : scaled <= boundary;
+}
+
+static double liquidity(const Side *side, __int128 boundary, bool bid) {
+    long double total = 0;
+    for (size_t i = 0; i < side->count; ++i) {
+        const Level *level = &side->levels[i];
+        if (!in_band(level->price, boundary, bid)) break;
+        total += (long double) level->price * level->quantity;
+    }
+    return (double) (total / (SCALE * SCALE));
+}
+
+bool book_metrics(const Book *book, Metrics *out) {
     const Side *asks = &book->sides[0], *bids = &book->sides[1];
     if (!book->initialized || !asks->count || !bids->count) return false;
-    return asks->levels[0].price > bids->levels[0].price;
+    int64_t ask = asks->levels[0].price, bid = bids->levels[0].price;
+    if (ask <= bid) return false;
+
+    __int128 midpoint_twice = (__int128) ask + bid;
+    __int128 upper = midpoint_twice * 1001, lower = midpoint_twice * 999;
+    out->mid = (double) (midpoint_twice / (2 * SCALE));
+    out->spread = (double) ((ask - bid) / SCALE);
+    /* Equality suffices because unseen levels are strictly worse. */
+    out->buy_covered = !asks->truncated || (__int128) asks->levels[asks->count - 1].price * 2000 >= upper;
+    out->sell_covered = !bids->truncated || (__int128) bids->levels[bids->count - 1].price * 2000 <= lower;
+    out->buy_usd = out->buy_covered ? liquidity(asks, upper, false) : 0;
+    out->sell_usd = out->sell_covered ? liquidity(bids, lower, true) : 0;
+    return true;
 }
 
 size_t book_levels(const Book *book, bool bid, const Level **levels) {
     *levels = book->sides[bid].levels;
     return book->sides[bid].count;
+}
+
+void book_mark_truncated(Book *book, bool bid, bool truncated) {
+    book->sides[bid].truncated = truncated;
+}
+
+bool book_truncated(const Book *book, bool bid) {
+    return book->sides[bid].truncated;
 }
