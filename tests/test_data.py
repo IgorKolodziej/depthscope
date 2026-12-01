@@ -58,12 +58,15 @@ class BookTests(unittest.TestCase):
         self.processor.process(event(0, "message", "coinbase", dict(type="match", product_id="BTC-USD",
                                trade_id=7, price="1000.50", size="0.75")))
         frame = self.processor.process(event(1))[("coinbase", "BTC")]
+        self.assertEqual(frame["buy_usd"], 3002.5)
+        self.assertEqual(frame["sell_usd"], 1999)
         self.assertEqual(frame["asks"], [(1000.5, 1), (1001.0, 2), (1001.01, 20)])
         self.assertEqual(frame["bids"], [(999.5, 2)])
         self.processor.process(event(1, "message", "coinbase", dict(type="l2update",
                                product_id="BTC-USD", changes=[["sell", "1001.00", "0"],
                                                              ["sell", "1000.50", "0.25"]])))
         frame = self.processor.process(event(2))[("coinbase", "BTC")]
+        self.assertEqual(frame["buy_usd"], 250.125)
         self.assertEqual(frame["asks"], [(1000.5, 0.25), (1001.01, 20)])
 
     def test_gap_suppresses_book_until_new_snapshot(self):
@@ -73,6 +76,7 @@ class BookTests(unittest.TestCase):
         self.processor.process(event(2, "message", "coinbase", dict(type="l2update",
                                product_id="BTC-USD", changes=[["sell", "1000.50", "3"]])))
         frame = self.processor.process(event(2))[("coinbase", "BTC")]
+        self.assertIsNone(frame["buy_usd"])
         self.assertEqual(frame["asks"], [])
         self.processor.process(snapshot(2))
         self.assertEqual(self.processor.process(event(3))[("coinbase", "BTC")]["status"], "valid")
@@ -85,6 +89,9 @@ class BookTests(unittest.TestCase):
         checksum = crc32(b"10005201000610999530998010")
         book.apply(True, changes, checksum)
         self.assertTrue(book.valid())
+        metrics = book.metrics()
+        self.assertFalse(metrics.buy_covered)
+        self.assertTrue(metrics.sell_covered)
         self.assertEqual(book.levels(False), [(1000.5, 2), (1000.6, 1)])
         self.assertEqual(book.levels(True), [(999.5, 3), (998.0, 1)])
         with self.assertRaisesRegex(ValueError, "checksum mismatch"):

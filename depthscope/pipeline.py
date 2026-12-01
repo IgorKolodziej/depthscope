@@ -51,19 +51,24 @@ class Market:
                 self.expected_trade = None
             elif second - since >= 3:
                 self.reset("trade_gap")
-        usable = self.book.valid()
+        metrics = self.book.metrics()
         status = self.book.status
         if self.instrument and self.instrument[0] != "online":
-            usable = False
+            metrics = None
             status = f"market_{self.instrument[0]}"
-        frame = dict(status=status, bids=[], asks=[], price_increment=None, quantity_increment=None)
+        frame = dict(status=status, mid=None, spread=None, buy_usd=None, sell_usd=None,
+                     bids=[], asks=[], price_increment=None, quantity_increment=None)
         if self.instrument:
             frame.update(price_increment=self.instrument[1] / SCALE,
                          quantity_increment=self.instrument[2] / SCALE)
-        if usable:
+        if metrics:
+            frame.update(mid=metrics.mid, spread=metrics.spread,
+                         buy_usd=metrics.buy_usd if metrics.buy_covered else None,
+                         sell_usd=metrics.sell_usd if metrics.sell_covered else None)
             frame["asks"] = self.book.levels(False)
             frame["bids"] = self.book.levels(True)
         return frame
+
 
 
 class Processor:
