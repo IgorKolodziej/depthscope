@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from io import BytesIO
+from math import log1p
 from pathlib import Path
 from threading import Event
 from unittest.mock import Mock, patch
@@ -100,13 +101,29 @@ class BookTests(unittest.TestCase):
         book.apply(False, changes, checksum)
         self.assertFalse(book.valid())
 
-    def test_market_halt_suppresses_book(self):
+    def test_c_rolling_window_and_market_halt(self):
         self.processor.process(snapshot(0))
+        self.processor.process(event(0, "message", "coinbase",
+                                     dict(type="match", product_id="BTC-USD", trade_id=1,
+                                          price="1000", size="0.25")))
+        for second in range(1, 61):
+            self.processor.process(heartbeat(second))
+            frame = self.processor.process(event(second))[("coinbase", "BTC")]
+            if second < 60:
+                self.assertEqual(frame["features"], {})
+        self.assertAlmostEqual(frame["features"]["trade_usd_60s"], log1p(250))
+        self.assertAlmostEqual(frame["features"]["spread_30s_bps"], 10)
+        self.assertEqual(frame["features"]["volatility_60s_bps"], 0)
+        self.processor.process(heartbeat(61))
+        frame = self.processor.process(event(61))[("coinbase", "BTC")]
+        self.assertEqual(frame["features"]["trade_usd_60s"], 0)
         self.processor.process(event(61, "message", "coinbase", dict(type="status", products=[
             dict(id="BTC-USD", status="online", quote_increment="0.01",
                  base_increment="0.00000001", cancel_only=True)])))
         frame = self.processor.process(event(62))[("coinbase", "BTC")]
         self.assertEqual(frame["status"], "market_cancel_only")
+        self.assertIsNone(frame["buy_usd"])
+        self.assertEqual(frame["features"], {})
         self.assertEqual(frame["asks"], [])
 
     def test_parquet_archive_preserves_raw_events(self):

@@ -38,7 +38,8 @@ def decode(venue, payload):
         elif kind == "heartbeat":
             yield asset, "heartbeat", int(message["last_trade_id"])
         elif kind in ("match", "last_match"):
-            yield asset, kind, int(message["trade_id"])
+            trade = (int(message["trade_id"]), Decimal(message["price"]) * Decimal(message["size"]))
+            yield asset, kind, trade
         return
 
     if message.get("success") is False:
@@ -65,4 +66,4 @@ def decode(venue, payload):
                            for level in row.get(side, ())]
                 yield asset, "book", (kind == "snapshot", changes, int(row["checksum"]))
             elif kind == "update":
-                yield asset, "match", int(row["trade_id"])
+                yield asset, "match", (int(row["trade_id"]), row["price"] * row["qty"])

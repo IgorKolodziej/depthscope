@@ -1,4 +1,5 @@
 /* Prices and quantities use 10^-8 units. Band comparisons are exact. */
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -148,4 +149,64 @@ void book_mark_truncated(Book *book, bool bid, bool truncated) {
 
 bool book_truncated(const Book *book, bool bid) {
     return book->sides[bid].truncated;
+}
+
+#define WINDOW 60
+
+typedef struct {
+    double mid, spread, trade_usd;
+} Sample;
+
+typedef struct {
+    Sample samples[WINDOW];
+    size_t next, count;
+    double trade_usd;
+} Rolling;
+
+typedef struct {
+    double buy, sell, imbalance, spread_bps, spread_30s_bps, trade_usd_60s, volatility_60s_bps;
+} Features;
+
+void rolling_trade(Rolling *state, double usd) {
+    state->trade_usd += usd;
+}
+
+bool rolling_update(Rolling *state, const Metrics *metrics, Features *out) {
+    if (!metrics || !metrics->buy_covered || !metrics->sell_covered) {
+        memset(state, 0, sizeof(*state));
+        return false;
+    }
+
+    state->samples[state->next] = (Sample) {metrics->mid, metrics->spread, state->trade_usd};
+    state->trade_usd = 0;
+    state->next = (state->next + 1) % WINDOW;
+    if (state->count < WINDOW) ++state->count;
+    if (state->count < WINDOW) return false;
+
+    double spread = 0, trade = 0, mean = 0, sum_squares = 0;
+    for (size_t i = 0; i < WINDOW; ++i) {
+        size_t index = (state->next + i) % WINDOW;
+        Sample current = state->samples[index];
+        trade += current.trade_usd;
+        if (i >= WINDOW - 30) spread += current.spread / current.mid;
+        if (i > 0) {
+            Sample prior = state->samples[(index + WINDOW - 1) % WINDOW];
+            double result = log(current.mid / prior.mid);
+            double delta = result - mean;
+            mean += delta / i;
+            sum_squares += delta * (result - mean);
+        }
+    }
+
+    double buy = metrics->buy_usd, sell = metrics->sell_usd;
+    *out = (Features) {
+        .buy = log1p(buy),
+        .sell = log1p(sell),
+        .imbalance = buy + sell > 0 ? (buy - sell) / (buy + sell) : 0,
+        .spread_bps = metrics->spread / metrics->mid * 10000,
+        .spread_30s_bps = spread / 30 * 10000,
+        .trade_usd_60s = log1p(trade),
+        .volatility_60s_bps = sqrt(sum_squares / (WINDOW - 1)) * 10000
+    };
+    return true;
 }

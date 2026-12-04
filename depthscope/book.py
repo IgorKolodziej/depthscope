@@ -5,11 +5,38 @@ from decimal import Decimal
 from pathlib import Path
 
 SCALE = 100_000_000
+WINDOW = 60
 
 
 class Metrics(ct.Structure):
     _fields_ = [(name, ct.c_double) for name in ("mid", "spread", "buy_usd", "sell_usd")]
     _fields_ += [(name, ct.c_bool) for name in ("buy_covered", "sell_covered")]
+
+
+class Sample(ct.Structure):
+    _fields_ = [(name, ct.c_double) for name in ("mid", "spread", "trade_usd")]
+
+
+class Rolling(ct.Structure):
+    _fields_ = [("samples", Sample * WINDOW), ("next", ct.c_size_t), ("count", ct.c_size_t),
+                ("trade_usd", ct.c_double)]
+
+    def checkpoint(self):
+        return dict(next=self.next, count=self.count, trade_usd=self.trade_usd,
+                    samples=[(row.mid, row.spread, row.trade_usd) for row in self.samples])
+
+    @classmethod
+    def restore(cls, state):
+        samples = (Sample * WINDOW)(*(Sample(*row) for row in state["samples"]))
+        return cls(samples, state["next"], state["count"], state["trade_usd"])
+
+
+class Features(ct.Structure):
+    _fields_ = [(name, ct.c_double) for name in ("buy", "sell", "imbalance", "spread_bps", "spread_30s_bps",
+                                                "trade_usd_60s", "volatility_60s_bps")]
+
+    def as_dict(self):
+        return {name: getattr(self, name) for name, _ in self._fields_}
 
 
 class Level(ct.Structure):
@@ -23,6 +50,8 @@ def load_library():
     except OSError as exc:
         raise RuntimeError("Build the C processor with make first") from exc
     signatures = {
+        "rolling_trade": (None, ct.POINTER(Rolling), ct.c_double),
+        "rolling_update": (ct.c_bool, ct.POINTER(Rolling), ct.POINTER(Metrics), ct.POINTER(Features)),
         "book_create": (ct.c_void_p, ct.c_size_t),
         "book_destroy": (None, ct.c_void_p),
         "book_reset": (None, ct.c_void_p, ct.c_bool),
