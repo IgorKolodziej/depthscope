@@ -13,6 +13,7 @@ from .archive import Archive
 from .collector import capture
 from .feeds import NS, VENUES
 from .loadguard import LoadGuard, Overload
+from .model import Forecasts
 from .pipeline import Processor
 
 RESYNC_STATUSES = {"invalid", "stale", "trade_gap", "clock_gap"}
@@ -177,6 +178,36 @@ def process_frames(stop):
 def frame_rows(second, frames):
     return [dict(frame, second=second, venue=venue, asset=asset)
             for (venue, asset), frame in frames.items()]
+
+
+def forecaster():
+    broker.ensure_topics(broker.FRAMES, broker.RESULTS, broker.PROGRESS)
+    saved = storage.load_state("model.pkl")
+    model = saved["model"] if saved else Forecasts(forest=True)
+    last_second = saved["second"] if saved else -1
+    reader = broker.Reader(broker.FRAMES, saved["next_offset"] if saved else 0)
+    writer = broker.Writer()
+    try:
+        while True:
+            item = reader.poll()
+            if item is None:
+                continue
+            offset, batch = item
+            second = batch["second"]
+            if second <= last_second:
+                continue
+            frames = {(frame["venue"], frame["asset"]): frame for frame in batch["frames"]}
+            predictions, outcomes = model.step(second, frames)
+            if predictions or outcomes:
+                writer.send(broker.RESULTS, dict(forecast=predictions, outcome=outcomes))
+            last_second = second
+            if second % 5 == 0:
+                writer.send(broker.PROGRESS, dict(stage="model", second=second))
+            if second % 60 == 0:
+                writer.flush()
+                storage.save_state("model.pkl", dict(model=model, second=second, next_offset=offset + 1))
+    finally:
+        reader.close()
 
 
 def persist(topic, state_file):

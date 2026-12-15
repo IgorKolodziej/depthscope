@@ -22,7 +22,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     parser = argparse.ArgumentParser(prog="depthscope")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("collector", "process", "archiver", "store-frames"):
+    for name in ("collector", "process", "forecaster", "archiver", "store-frames"):
         commands.add_parser(name)
     fees = commands.add_parser("fees")
     fees.add_argument("--path", required=True)
