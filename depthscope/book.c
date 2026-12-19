@@ -154,21 +154,27 @@ bool book_truncated(const Book *book, bool bid) {
 #define WINDOW 60
 
 typedef struct {
-    double mid, spread, trade_usd;
+    double mid, spread, trade_usd, trade_flow_usd;
+    bool unknown_trade_side;
 } Sample;
 
 typedef struct {
     Sample samples[WINDOW];
     size_t next, count;
-    double trade_usd;
+    double trade_usd, trade_flow_usd;
+    bool unknown_trade_side;
 } Rolling;
 
 typedef struct {
     double buy, sell, imbalance, spread_bps, spread_30s_bps, trade_usd_60s, volatility_60s_bps;
+    double trade_flow_usd_60s;
+    bool trade_flow_known;
 } Features;
 
-void rolling_trade(Rolling *state, double usd) {
+void rolling_trade(Rolling *state, double usd, int taker_sign) {
     state->trade_usd += usd;
+    state->trade_flow_usd += taker_sign * usd;
+    if (taker_sign == 0 && usd > 0) state->unknown_trade_side = true;
 }
 
 bool rolling_update(Rolling *state, const Metrics *metrics, Features *out) {
@@ -177,17 +183,24 @@ bool rolling_update(Rolling *state, const Metrics *metrics, Features *out) {
         return false;
     }
 
-    state->samples[state->next] = (Sample) {metrics->mid, metrics->spread, state->trade_usd};
+    state->samples[state->next] = (Sample) {
+        metrics->mid, metrics->spread, state->trade_usd, state->trade_flow_usd, state->unknown_trade_side
+    };
     state->trade_usd = 0;
+    state->trade_flow_usd = 0;
+    state->unknown_trade_side = false;
     state->next = (state->next + 1) % WINDOW;
     if (state->count < WINDOW) ++state->count;
     if (state->count < WINDOW) return false;
 
-    double spread = 0, trade = 0, mean = 0, sum_squares = 0;
+    double spread = 0, trade = 0, trade_flow = 0, mean = 0, sum_squares = 0;
+    bool trade_flow_known = true;
     for (size_t i = 0; i < WINDOW; ++i) {
         size_t index = (state->next + i) % WINDOW;
         Sample current = state->samples[index];
         trade += current.trade_usd;
+        trade_flow += current.trade_flow_usd;
+        trade_flow_known = trade_flow_known && !current.unknown_trade_side;
         if (i >= WINDOW - 30) spread += current.spread / current.mid;
         if (i > 0) {
             Sample prior = state->samples[(index + WINDOW - 1) % WINDOW];
@@ -206,7 +219,9 @@ bool rolling_update(Rolling *state, const Metrics *metrics, Features *out) {
         .spread_bps = metrics->spread / metrics->mid * 10000,
         .spread_30s_bps = spread / 30 * 10000,
         .trade_usd_60s = log1p(trade),
-        .volatility_60s_bps = sqrt(sum_squares / (WINDOW - 1)) * 10000
+        .volatility_60s_bps = sqrt(sum_squares / (WINDOW - 1)) * 10000,
+        .trade_flow_usd_60s = copysign(log1p(fabs(trade_flow)), trade_flow),
+        .trade_flow_known = trade_flow_known
     };
     return true;
 }

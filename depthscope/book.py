@@ -14,29 +14,45 @@ class Metrics(ct.Structure):
 
 
 class Sample(ct.Structure):
-    _fields_ = [(name, ct.c_double) for name in ("mid", "spread", "trade_usd")]
+    _fields_ = [(name, ct.c_double) for name in ("mid", "spread", "trade_usd", "trade_flow_usd")]
+    _fields_ += [("unknown_trade_side", ct.c_bool)]
 
 
 class Rolling(ct.Structure):
     _fields_ = [("samples", Sample * WINDOW), ("next", ct.c_size_t), ("count", ct.c_size_t),
-                ("trade_usd", ct.c_double)]
+                ("trade_usd", ct.c_double), ("trade_flow_usd", ct.c_double), ("unknown_trade_side", ct.c_bool)]
 
     def checkpoint(self):
         return dict(next=self.next, count=self.count, trade_usd=self.trade_usd,
-                    samples=[(row.mid, row.spread, row.trade_usd) for row in self.samples])
+                    trade_flow_usd=self.trade_flow_usd, unknown_trade_side=self.unknown_trade_side,
+                    samples=[(row.mid, row.spread, row.trade_usd, row.trade_flow_usd, row.unknown_trade_side)
+                             for row in self.samples])
 
     @classmethod
     def restore(cls, state):
-        samples = (Sample * WINDOW)(*(Sample(*row) for row in state["samples"]))
-        return cls(samples, state["next"], state["count"], state["trade_usd"])
+        rows = state["samples"]
+        gross = state["trade_usd"]
+        flow = state.get("trade_flow_usd", 0)
+        unknown = state.get("unknown_trade_side", gross > 0)
+        if "trade_flow_usd" not in state:
+            # Older checkpoints contain only gross volume, so side is unknown for nonempty seconds.
+            rows = [(mid, spread, usd, 0, usd > 0) for mid, spread, usd in rows]
+        samples = (Sample * WINDOW)(*(Sample(*row) for row in rows))
+        return cls(samples, state["next"], state["count"], gross, flow, unknown)
 
 
 class Features(ct.Structure):
-    _fields_ = [(name, ct.c_double) for name in ("buy", "sell", "imbalance", "spread_bps", "spread_30s_bps",
-                                                "trade_usd_60s", "volatility_60s_bps")]
+    _always_available = ("buy", "sell", "imbalance", "spread_bps", "spread_30s_bps",
+                         "trade_usd_60s", "volatility_60s_bps")
+    _fields_ = [(name, ct.c_double) for name in _always_available]
+    _fields_ += [("trade_flow_usd_60s", ct.c_double)]
+    _fields_ += [("trade_flow_known", ct.c_bool)]
 
     def as_dict(self):
-        return {name: getattr(self, name) for name, _ in self._fields_}
+        features = {name: getattr(self, name) for name in self._always_available}
+        if self.trade_flow_known:
+            features["trade_flow_usd_60s"] = self.trade_flow_usd_60s
+        return features
 
 
 class Level(ct.Structure):
@@ -50,7 +66,7 @@ def load_library():
     except OSError as exc:
         raise RuntimeError("Build the C processor with make first") from exc
     signatures = {
-        "rolling_trade": (None, ct.POINTER(Rolling), ct.c_double),
+        "rolling_trade": (None, ct.POINTER(Rolling), ct.c_double, ct.c_int),
         "rolling_update": (ct.c_bool, ct.POINTER(Rolling), ct.POINTER(Metrics), ct.POINTER(Features)),
         "book_create": (ct.c_void_p, ct.c_size_t),
         "book_destroy": (None, ct.c_void_p),

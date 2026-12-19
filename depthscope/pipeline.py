@@ -38,10 +38,10 @@ class Market:
             if self.book.ready and self.book.status != "valid":
                 raise ValueError("locked, crossed or one-sided book")
         elif kind in ("match", "last_match"):
-            trade_id, usd = data
+            trade_id, usd, taker_sign = data
             if self.last_trade is None or trade_id > self.last_trade:
                 if kind == "match":
-                    self.book.library.rolling_trade(ct.byref(self.rolling), float(usd))
+                    self.book.library.rolling_trade(ct.byref(self.rolling), float(usd), taker_sign)
                 self.last_trade = trade_id
         elif kind == "heartbeat" and data is not None:
             if self.last_trade is not None and data > self.last_trade and self.expected_trade is None:
@@ -131,16 +131,16 @@ class Processor:
             state = {name: value for name, value in vars(market).items() if name not in ("book", "rolling")}
             state["rolling"] = market.rolling.checkpoint()
             markets.append(dict(venue=venue, asset=asset, book=market.book.checkpoint(), state=state))
-        return dict(version=4, receipt_ns=self.receipt_ns, second=self.second, markets=markets)
+        return dict(version=5, receipt_ns=self.receipt_ns, second=self.second, markets=markets)
 
     def restore(self, checkpoint):
-        if checkpoint["version"] not in (1, 2, 3, 4):
+        if checkpoint["version"] not in (1, 2, 3, 4, 5):
             raise ValueError("unsupported checkpoint version")
         for row in checkpoint["markets"]:
             market = self.markets[(row["venue"], row["asset"])]
             market.book.restore(row["book"])
             state = dict(row["state"])
-            market.rolling = Rolling.restore(state["rolling"]) if checkpoint["version"] == 4 else Rolling()
+            market.rolling = Rolling.restore(state["rolling"]) if checkpoint["version"] >= 4 else Rolling()
             for field in ("last_seen", "last_trade", "expected_trade", "instrument"):
                 if field in state:
                     setattr(market, field, state[field])
