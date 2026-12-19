@@ -2,7 +2,9 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
-from math import log1p, expm1
+from math import expm1, log, log1p
+
+from .pipeline import CALENDAR
 
 HORIZON = 60
 CADENCE = 5
@@ -76,10 +78,15 @@ class Forecasts:
                     features = dict(frame["features"], bias=1.0)
                     if variant == "both":
                         other = "kraken" if key[0] == "coinbase" else "coinbase"
-                        peer = frames[(other, key[1])]["features"]
+                        peer_frame = frames.get((other, key[1]))
+                        if peer_frame is None:
+                            continue
+                        peer = peer_frame["features"]
                         if not peer:
                             continue
-                        features.update({f"peer_{name}": value for name, value in peer.items()})
+                        features.update({f"peer_{name}": value for name, value in peer.items() if name not in CALENDAR})
+                        if frame.get("mid") and peer_frame.get("mid"):
+                            features["basis_bps"] = 10000 * log(frame["mid"] / peer_frame["mid"])
                     values = {
                         "persistence": target,
                         "ewma": self.ewma[identity],

@@ -1,11 +1,20 @@
 """Receipt-time processing shared by live ingestion and historical replay."""
 
 import ctypes as ct
+from math import cos, sin, tau
 
 from .book import SCALE, Book, Features, Rolling, fixed, load_library
 from .feeds import ASSETS, NS, VENUES, decode
 
 FEED_TIMEOUT = 10
+CALENDAR = ("time_sin", "time_cos", "is_weekend")
+
+
+def calendar_features(second):
+    days, seconds = divmod(second, 86400)
+    phase = tau * seconds / 86400
+    # Unix day zero was Thursday.
+    return dict(time_sin=sin(phase), time_cos=cos(phase), is_weekend=int((days + 3) % 7 >= 5))
 
 
 class Market:
@@ -79,6 +88,7 @@ class Market:
         if self.book.library.rolling_update(ct.byref(self.rolling), ct.byref(metrics) if metrics else None,
                                            ct.byref(features)):
             frame["features"] = features.as_dict()
+            frame["features"].update(calendar_features(second))
         return frame
 
 

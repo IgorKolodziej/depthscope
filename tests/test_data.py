@@ -15,7 +15,7 @@ from depthscope.book import Book, load_library
 from depthscope.feeds import NS
 from depthscope.fees import FeeSchedule
 from depthscope.loadguard import LoadGuard, Overload
-from depthscope.pipeline import Processor
+from depthscope.pipeline import Processor, calendar_features
 
 
 def event(second, kind="tick", venue="", payload=None):
@@ -148,7 +148,7 @@ class BookTests(unittest.TestCase):
                 self.assertNotIn("buy_change_60s", frame["features"])
             if second >= 61:
                 features = frame["features"]
-                self.assertEqual(len(features), 20)
+                self.assertEqual(len(features), 23)
                 for side in ("buy", "sell"):
                     depths = [log1p(history[t][side + "_usd"]) for t in range(second - 60, second + 1)]
                     for lag in (5, 15, 60):
@@ -159,6 +159,13 @@ class BookTests(unittest.TestCase):
                     self.assertAlmostEqual(features[f"return_{lag}s_bps"], 10000 * log(frame["mid"] / prior))
                     count = sum(2 + (t % 3 == 0) + (t == 68) for t in range(second - lag + 1, second + 1))
                     self.assertAlmostEqual(features[f"book_updates_{lag}s"], log1p(count))
+
+    def test_utc_calendar_at_weekend_boundaries(self):
+        self.assertEqual(calendar_features(2 * 86400 - 1)["is_weekend"], 0)
+        self.assertEqual(calendar_features(2 * 86400)["is_weekend"], 1)
+        self.assertEqual(calendar_features(4 * 86400)["is_weekend"], 0)
+        self.assertAlmostEqual(calendar_features(6 * 3600)["time_sin"], 1)
+        self.assertAlmostEqual(calendar_features(12 * 3600)["time_cos"], -1)
 
     def test_signed_flow_normalizes_venue_sides_and_preserves_gross_volume(self):
         self.processor.process(snapshot(0))

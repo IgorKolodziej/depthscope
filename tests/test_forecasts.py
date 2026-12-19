@@ -1,6 +1,9 @@
 import pickle
 import unittest
+from math import log
 
+from depthscope.book import Features
+from depthscope.pipeline import calendar_features
 from depthscope.feeds import ASSETS, VENUES
 from depthscope.model import Forecasts
 
@@ -24,6 +27,23 @@ class ForecastTests(unittest.TestCase):
         buy = next(row for row in outcomes if row["direction"] == "buy")
         self.assertEqual(buy["errors"], {"persistence": 0.0, "ewma": 0.0, "linear": 100.0, "forest": 100.0})
         self.assertGreater(next(row for row in predictions if row["direction"] == "buy")["values"]["linear"], 0)
+
+    def test_combined_features_share_calendar_and_reverse_basis(self):
+        frames = sample_frames()
+        for (venue, _), frame in frames.items():
+            frame["mid"] = 101 if venue == "coinbase" else 100
+            frame["features"] = dict.fromkeys(Features.base + Features.changes + Features.dynamics, 1)
+            frame["features"].update(calendar_features(65), trade_flow_usd_60s=0)
+        model = Forecasts()
+        model.step(65, frames)
+        for venue, sign in (("coinbase", 1), ("kraken", -1)):
+            single = model.pending[venue, "BTC", "buy", "single"][125].features
+            both = model.pending[venue, "BTC", "buy", "both"][125].features
+            self.assertEqual(len(single) - 1, 23)  # Exclude the intercept.
+            self.assertEqual(len(both) - 1, 44)
+            self.assertNotIn("basis_bps", single)
+            self.assertNotIn("peer_time_sin", both)
+            self.assertAlmostEqual(both["basis_bps"], sign * 10000 * log(101 / 100))
 
     def test_missing_target_is_not_zero_or_training_data(self):
         model = Forecasts()
