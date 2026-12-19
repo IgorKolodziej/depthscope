@@ -61,9 +61,17 @@ def initialize():
         ) ENGINE = ReplacingMergeTree
         ORDER BY (run, kind, asset, venue, second)
     """, b"")
+    query("""
+        CREATE TABLE IF NOT EXISTS analytics (
+            run LowCardinality(String), kind LowCardinality(String), second Int64,
+            venue LowCardinality(String), asset LowCardinality(String), direction LowCardinality(String),
+            variant LowCardinality(String), strategy LowCardinality(String), payload String
+        ) ENGINE = ReplacingMergeTree
+        ORDER BY (run, kind, asset, venue, direction, variant, strategy, second)
+    """, b"")
 
 
-def insert(run, kind, rows):
+def insert_acquisition(run, kind, rows):
     if not rows:
         return
     records = []
@@ -75,6 +83,27 @@ def insert(run, kind, rows):
         ), allow_nan=False))
     query("INSERT INTO observations FORMAT JSONEachRow", ("\n".join(records) + "\n").encode())
 
+
+def insert(run, kind, rows):
+    if kind == "frames":
+        fields = ("mid", "spread", "buy_usd", "sell_usd", "features")
+        insert_acquisition(run, kind, [{k: v for k, v in row.items() if k not in fields} for row in rows])
+        rows = [{k: v for k, v in row.items() if k in fields or k in ("second", "venue", "asset")}
+                for row in rows if "features" in row]
+        kind = "metrics"
+    elif kind == "run":
+        return insert_acquisition(run, kind, rows)
+    if not rows:
+        return
+    records = []
+    for row in rows:
+        records.append(json.dumps(dict(
+            run=run, kind=kind, second=row.get("issued", row.get("second")),
+            venue=row.get("venue", ""), asset=row.get("asset", ""), direction=row.get("direction", ""),
+            variant=row.get("variant", ""), strategy=row.get("strategy", ""),
+            payload=json.dumps(row, allow_nan=False, separators=(",", ":")),
+        ), allow_nan=False))
+    query("INSERT INTO analytics FORMAT JSONEachRow", ("\n".join(records) + "\n").encode())
 
 
 def initialize_raw():

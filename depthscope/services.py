@@ -1,4 +1,4 @@
-"""Compose services for acquisition, storage and historical reprocessing."""
+"""Long-running Compose services and the isolated replay job."""
 
 import asyncio
 import logging
@@ -11,9 +11,11 @@ from threading import Event, Thread
 from . import broker, storage
 from .archive import Archive
 from .collector import capture
+from .execution import Experiment
 from .feeds import NS, VENUES
+from .fees import FeeSchedule
 from .loadguard import LoadGuard, Overload
-from .model import Forecasts
+from .model import Forecasts, HORIZON
 from .pipeline import Processor
 
 RESYNC_STATUSES = {"invalid", "stale", "trade_gap", "clock_gap"}
@@ -228,7 +230,7 @@ def persist(topic, state_file):
                     item = reader.poll(0.1)
             rows = {}
             for offset, batch in batches:
-                for kind in ("frames",):
+                for kind in ("frames", "forecast", "outcome"):
                     rows.setdefault(kind, []).extend(batch.get(kind, ()))
             for kind, records in rows.items():
                 storage.insert("live", kind, records)
@@ -269,7 +271,6 @@ def archiver():
         checkpoints.close()
 
 
-
 def replay(args):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", args.run_id) or args.run_id == "live":
         raise ValueError("run ID must be 1–64 letters, digits, underscores or hyphens and cannot be live")
@@ -280,7 +281,20 @@ def replay(args):
     archive = Archive()
     storage.initialize()
     processor = Processor()
-    pending = []
+    horizon = HORIZON if args.quantity else 0
+    checkpoint = archive.checkpoint(args.start - (args.warmup if args.quantity else 1))
+    if checkpoint:
+        processor.restore(checkpoint["processor"])
+    source = archive.events((args.end + horizon) * NS, checkpoint["next_offset"] if checkpoint else None)
+    pending = {"frames": []}
+    if args.quantity:
+        model = Forecasts(forest=True)
+        fees = (FeeSchedule(args.fees_csv) if args.fees_csv
+                else dict(coinbase=args.coinbase_fee_bps, kraken=args.kraken_fee_bps))
+        if args.fees_csv:
+            fees.at(args.start)
+        experiment = Experiment(args.quantity, fees, args.direction)
+        pending.update(forecast=[], outcome=[], execution=[])
     next_second = args.start
 
     def consume():
@@ -295,22 +309,29 @@ def replay(args):
         if frames is None:
             return
         second = processor.second
-        if args.start <= second <= args.end:
-            if second != next_second:
-                raise RuntimeError(f"missing archived clock tick at {next_second}")
-            next_second += 1
-            pending.extend(frame_rows(second, frames))
+        issue = second <= args.end
+        if args.quantity:
+            predictions, outcomes = model.step(second, frames, issue=issue)
+        if second < args.start:
+            return
+        if second != next_second:
+            raise RuntimeError(f"missing archived clock tick at {next_second}")
+        next_second += 1
+        if issue:
+            pending["frames"].extend(frame_rows(second, frames))
+        if args.quantity:
+            books = {key: (processor.markets[key].book, frame) for key, frame in frames.items()}
+            pending["forecast"].extend(predictions)
+            pending["outcome"].extend(row for row in outcomes if row["issued"] >= args.start)
+            pending["execution"].extend(experiment.step(second, books, predictions, issue))
         if second % 10 == 0:
-            storage.insert(args.run_id, "frames", pending)
-            pending.clear()
+            for kind, rows in pending.items():
+                storage.insert(args.run_id, kind, rows)
+                rows.clear()
 
     started = time.monotonic()
     total = 0
     try:
-        checkpoint = archive.checkpoint(args.start - 1)
-        if checkpoint:
-            processor.restore(checkpoint["processor"])
-        source = archive.events(args.end * NS, checkpoint["next_offset"] if checkpoint else None)
         count = 0
         for event in source:
             writer.send(topic, event)
@@ -324,11 +345,15 @@ def replay(args):
         writer.flush()
         for _ in range(count):
             consume()
-        if next_second != args.end + 1:
+        if next_second != args.end + horizon + 1:
             raise RuntimeError(f"missing archived clock tick at {next_second}")
-        storage.insert(args.run_id, "frames", pending)
-        storage.insert(args.run_id, "run", [dict(second=args.start, end=args.end, asset="",
-                                                 archive_events=total, schema=3)])
+        for kind, rows in pending.items():
+            storage.insert(args.run_id, kind, rows)
+        run = dict(second=args.start, end=args.end, asset="", archive_events=total, schema=3)
+        if args.quantity:
+            run.update(direction=args.direction, quantity=args.quantity, warmup=args.warmup,
+                       horizon=horizon, schema=4)
+        storage.insert(args.run_id, "run", [run])
         elapsed = time.monotonic() - started
         logging.info("Replay %s complete: %d events in %.1fs (%.0f events/s)",
                      args.run_id, total, elapsed, total / elapsed)

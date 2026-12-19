@@ -1,4 +1,4 @@
-name: depthscope-data
+name: depthscope-processing
 services:
   kafka:
     image: apache/kafka:4.1.2
@@ -60,7 +60,7 @@ services:
     volumes:
     - objectstore:/data
   collector:
-    image: depthscope-data-local
+    image: depthscope-processing-local
     restart: 'no'
     environment: &id001
       KAFKA_BOOTSTRAP: kafka:9092
@@ -81,11 +81,13 @@ services:
         condition: service_started
       archiver:
         condition: service_started
+      forecaster:
+        condition: service_started
       frame-store:
         condition: service_started
   processor:
     build: .
-    image: depthscope-data-local
+    image: depthscope-processing-local
     restart: on-failure
     environment: *id001
     command:
@@ -100,7 +102,7 @@ services:
       clickhouse:
         condition: service_healthy
   archiver:
-    image: depthscope-data-local
+    image: depthscope-processing-local
     restart: on-failure
     environment: *id001
     command:
@@ -113,7 +115,7 @@ services:
       objectstore:
         condition: service_started
   frame-store:
-    image: depthscope-data-local
+    image: depthscope-processing-local
     restart: on-failure
     environment: *id001
     command:
@@ -125,8 +127,32 @@ services:
         condition: service_healthy
       clickhouse:
         condition: service_healthy
+  forecaster:
+    image: depthscope-processing-local
+    restart: on-failure
+    environment: *id001
+    command:
+    - forecaster
+    volumes:
+    - forecaster:/state
+    depends_on:
+      kafka:
+        condition: service_healthy
+  result-store:
+    image: depthscope-processing-local
+    restart: on-failure
+    environment: *id001
+    command:
+    - store-results
+    volumes:
+    - results:/state
+    depends_on:
+      kafka:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
   replay:
-    image: depthscope-data-local
+    image: depthscope-processing-local
     restart: 'no'
     environment: *id001
     profiles:
@@ -150,3 +176,5 @@ volumes:
   processor: null
   archiver: null
   frames: null
+  forecaster: null
+  results: null

@@ -226,7 +226,7 @@ class DataInputTests(unittest.TestCase):
         guard = LoadGuard(limit=10, grace=20, consecutive=3)
         guard.sample(0)
         for second in (20, 30, 40):
-            for stage in ("processor", "frames", "raw_clickhouse"):
+            for stage in ("processor", "model", "frames", "raw_clickhouse"):
                 guard.progress(stage, second)
             if second == 40:
                 with self.assertRaisesRegex(Overload, "archive lag"):
