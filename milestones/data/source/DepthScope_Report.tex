@@ -129,12 +129,14 @@ Python collectors subscribe to the public channels without trading credentials, 
 
 Book prices and quantities are decoded as decimals and stored as exact $10^{-8}$ units in C. Updates replace absolute level quantities, zero removes a level, and trades do not decrement the book again. Validation rejects crossed or locked books, verifies Kraken checksums and tracks Coinbase heartbeat consistency. Unavailable book state is flagged in acquisition records. Raw events are batched into ClickHouse and archived as Zstandard-compressed Parquet, partitioned by venue, asset, date and hour.
 
+Raw data is turned into model input in five steps. (1) Per-second sampling: the processor takes the validated book at each receipt-time second, so every venue and asset yields one regular series regardless of message rate. (2) Level aggregation: price and quantity are converted to USD notional and summed within the $\pm0.10\%$ midpoint band to obtain depth, spread and imbalance. (3) Trade aggregation: raw trades are assigned to the same seconds by receipt time and summarized as signed volume and midpoint returns over trailing windows. (4) Target construction: the label for second $t$ is the band depth at $t+60$\,s, so feature windows end at $t$ and never use later data. (5) Exclusion: seconds with unavailable or invalid book state, and rows whose target second is missing, are dropped rather than imputed. Rows from the two venues are joined on the second for combined-venue inputs. Features and targets are produced from the live stream and from replay with the same logic, and evaluation splits will be chronological.
+
 \newpage
 \section{System architecture}
 \begin{figure}[h!]
 \centering
-\includegraphics[width=\linewidth,height=124mm,keepaspectratio]{system-architecture.pdf}
-\caption{DepthScope Kappa architecture, adapted from the project proposal. Dashed boxes mark planned modules. The dashed paths show the implemented replay and planned batch evaluation.}
+\includegraphics[width=\linewidth,height=150mm,keepaspectratio]{system-architecture.pdf}
+\caption{DepthScope Kappa architecture, adapted from the project proposal. The Kafka log is the single source of truth, one stream processing layer builds the results, the serving layer stores and shows them, and the reprocessing path replays the archived log. Dashed boxes mark planned modules. The dashed paths show the implemented replay and planned batch evaluation.}
 \end{figure}
 
 Python collectors timestamp the WebSocket messages and append them to Kafka. The processor keeps the current books in C and publishes validated levels and feed status every second. A separate thread writes raw events to ClickHouse, and a Kafka consumer stores the one-second book records there.
@@ -168,7 +170,15 @@ The archiver writes raw messages, offset manifests and book checkpoints to Seawe
 \section{Planned analytical approach and presentation}
 The planned regression task is to predict visible USD liquidity 60 seconds ahead for each venue, asset and trade side. The target will sum asks up to 0.10\% above the future midpoint for buying, or bids down to 0.10\% below it for selling.
 
-Book and trade streams will supply planned depth, spread, imbalance, trade-flow and volatility features, with instrument metadata used for validation. Online linear regression and an adaptive random forest are candidates, compared with persistence and EWMA baselines. Stream processing will generate the features and forecasts. Archived streams will support chronological evaluation and comparisons between venue-specific and combined inputs. The fee CSV will support later execution-cost experiments.
+Book and trade streams will supply the planned features below, computed per venue and asset from one-second book records and the raw trade stream, with instrument metadata used for validation. Let $b$ and $a$ be the best bid and ask and $m=(a+b)/2$ the midpoint.
+\begin{itemize}\itemsep0pt
+\item \emph{Depth}: visible USD notional (price $\times$ quantity) of asks up to $1.001\,m$ ($D^{ask}$) and of bids down to $0.999\,m$ ($D^{bid}$), as in the target definition.
+\item \emph{Spread}: $(a-b)/m$ in basis points.
+\item \emph{Imbalance}: $(D^{bid}-D^{ask})/(D^{bid}+D^{ask})\in[-1,1]$.
+\item \emph{Trade flow}: USD volume of buyer-initiated minus seller-initiated trades over a trailing window (length to be tuned), using the source-side field of each trade.
+\item \emph{Volatility}: standard deviation of one-second log midpoint returns over a trailing window.
+\end{itemize}
+Online linear regression and an adaptive random forest are candidates, compared with persistence and EWMA baselines. Stream processing will generate the features and forecasts. Archived streams will support chronological evaluation and comparisons between venue-specific and combined inputs. The fee CSV will support later execution-cost experiments.
 
 The proposed presentation layer is a Streamlit application with Plotly charts. It will show per-venue liquidity, future forecasts and observed outcomes, alongside acquisition status and data coverage. Users will select an asset and trade side to inspect the relevant market views.
 \end{document}

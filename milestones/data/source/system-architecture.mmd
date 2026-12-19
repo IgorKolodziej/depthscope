@@ -19,16 +19,32 @@ flowchart TB
     coinbase["Coinbase Exchange<br/>Book updates and trades"] --> kafka
     kraken["Kraken<br/>Book updates and trades"] --> kafka
 
-    kafka["1. Collect, timestamp and append events<br/>Apache Kafka raw event log"] --> processor
-    kafka --> archive["Parquet event archive<br/>SeaweedFS object storage"]
-    processor["2. Reconstruct and validate books in C<br/>1 s records + planned rolling features"] --> forecast
-    processor --> clickhouse
-    forecast["3. Forecast, score delayed labels and learn<br/>River: predict every 5 s, score after 60 s"] --> clickhouse
-    clickhouse["ClickHouse<br/>Frames and results"] --> dashboard
-    dashboard["4. Live views and research comparisons<br/>Streamlit + Plotly"]
+    subgraph log["Kappa log (single source of truth)"]
+        kafka["1. Collect, timestamp and append events<br/>Apache Kafka raw event log"]
+    end
 
-    archive -.-> kafka
-    archive -.-> evaluation["Batch replay and<br/>policy evaluation"]
+    subgraph speed["Stream processing layer"]
+        processor["2. Reconstruct and validate books in C<br/>1 s records + planned rolling features"]
+        forecast["3. Forecast, score delayed labels and learn<br/>River: predict every 5 s, score after 60 s"]
+    end
+
+    subgraph serving["Serving layer"]
+        clickhouse["ClickHouse<br/>Frames and results"]
+        dashboard["4. Live views and research comparisons<br/>Streamlit + Plotly"]
+    end
+
+    subgraph reproc["Reprocessing path (replay of the same log)"]
+        evaluation["Batch replay and<br/>policy evaluation"]
+    end
+
+    kafka --> processor
+    kafka --> archive["Parquet event archive<br/>SeaweedFS object storage"]
+    processor --> forecast
+    processor --> clickhouse
+    forecast --> clickhouse
+    clickhouse --> dashboard
+
+    archive -.-> evaluation
     evaluation -.-> clickhouse
 
     classDef input fill:#e2f1f4,stroke:#22778b,stroke-width:2px
