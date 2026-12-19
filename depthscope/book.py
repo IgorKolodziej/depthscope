@@ -15,17 +15,21 @@ class Metrics(ct.Structure):
 
 class Sample(ct.Structure):
     _fields_ = [(name, ct.c_double) for name in ("mid", "spread", "trade_usd", "trade_flow_usd")]
-    _fields_ += [("unknown_trade_side", ct.c_bool)]
+    _fields_ += [("unknown_trade_side", ct.c_bool), ("buy", ct.c_double), ("sell", ct.c_double),
+                 ("updates", ct.c_size_t)]
 
 
 class Rolling(ct.Structure):
     _fields_ = [("samples", Sample * WINDOW), ("next", ct.c_size_t), ("count", ct.c_size_t),
-                ("trade_usd", ct.c_double), ("trade_flow_usd", ct.c_double), ("unknown_trade_side", ct.c_bool)]
+                ("trade_usd", ct.c_double), ("trade_flow_usd", ct.c_double), ("unknown_trade_side", ct.c_bool),
+                ("updates", ct.c_size_t), ("depth_count", ct.c_size_t)]
 
     def checkpoint(self):
         return dict(next=self.next, count=self.count, trade_usd=self.trade_usd,
                     trade_flow_usd=self.trade_flow_usd, unknown_trade_side=self.unknown_trade_side,
-                    samples=[(row.mid, row.spread, row.trade_usd, row.trade_flow_usd, row.unknown_trade_side)
+                    updates=self.updates, depth_count=self.depth_count,
+                    samples=[(row.mid, row.spread, row.trade_usd, row.trade_flow_usd, row.unknown_trade_side,
+                              row.buy, row.sell, row.updates)
                              for row in self.samples])
 
     @classmethod
@@ -38,20 +42,28 @@ class Rolling(ct.Structure):
             # Older checkpoints contain only gross volume, so side is unknown for nonempty seconds.
             rows = [(mid, spread, usd, 0, usd > 0) for mid, spread, usd in rows]
         samples = (Sample * WINDOW)(*(Sample(*row) for row in rows))
-        return cls(samples, state["next"], state["count"], gross, flow, unknown)
+        return cls(samples, state["next"], state["count"], gross, flow, unknown,
+                   state.get("updates", 0), state.get("depth_count", 0))
 
 
 class Features(ct.Structure):
-    _always_available = ("buy", "sell", "imbalance", "spread_bps", "spread_30s_bps",
-                         "trade_usd_60s", "volatility_60s_bps")
-    _fields_ = [(name, ct.c_double) for name in _always_available]
+    base = ("buy", "sell", "imbalance", "spread_bps", "spread_30s_bps",
+            "trade_usd_60s", "volatility_60s_bps")
+    _fields_ = [(name, ct.c_double) for name in base]
     _fields_ += [("trade_flow_usd_60s", ct.c_double)]
     _fields_ += [("trade_flow_known", ct.c_bool)]
+    changes = tuple(f"{side}_change_{lag}s" for lag in (5, 15, 60) for side in ("buy", "sell"))
+    dynamics = ("buy_volatility_60s", "sell_volatility_60s", "book_updates_5s", "book_updates_60s",
+                "return_5s_bps", "return_60s_bps")
+    _fields_ += [(name, ct.c_double) for name in changes + dynamics]
+    _fields_ += [("history_ready", ct.c_bool)]
 
     def as_dict(self):
-        features = {name: getattr(self, name) for name in self._always_available}
+        features = {name: getattr(self, name) for name in self.base}
         if self.trade_flow_known:
             features["trade_flow_usd_60s"] = self.trade_flow_usd_60s
+        if self.history_ready:
+            features.update((name, getattr(self, name)) for name in self.changes + self.dynamics)
         return features
 
 

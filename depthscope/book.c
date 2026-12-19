@@ -156,6 +156,8 @@ bool book_truncated(const Book *book, bool bid) {
 typedef struct {
     double mid, spread, trade_usd, trade_flow_usd;
     bool unknown_trade_side;
+    double buy, sell;
+    size_t updates;
 } Sample;
 
 typedef struct {
@@ -163,12 +165,17 @@ typedef struct {
     size_t next, count;
     double trade_usd, trade_flow_usd;
     bool unknown_trade_side;
+    size_t updates, depth_count;
 } Rolling;
 
 typedef struct {
     double buy, sell, imbalance, spread_bps, spread_30s_bps, trade_usd_60s, volatility_60s_bps;
     double trade_flow_usd_60s;
     bool trade_flow_known;
+    double buy_change_5s, sell_change_5s, buy_change_15s, sell_change_15s, buy_change_60s, sell_change_60s;
+    double buy_volatility_60s, sell_volatility_60s, book_updates_5s, book_updates_60s;
+    double return_5s_bps, return_60s_bps;
+    bool history_ready;
 } Features;
 
 void rolling_trade(Rolling *state, double usd, int taker_sign) {
@@ -183,9 +190,17 @@ bool rolling_update(Rolling *state, const Metrics *metrics, Features *out) {
         return false;
     }
 
-    state->samples[state->next] = (Sample) {
-        metrics->mid, metrics->spread, state->trade_usd, state->trade_flow_usd, state->unknown_trade_side
+    // The slot about to be overwritten holds the exact 60-second lag.
+    Sample lag60 = state->samples[state->next];
+    bool history_ready = state->depth_count == WINDOW;
+    if (!history_ready) ++state->depth_count;
+    double buy = metrics->buy_usd, sell = metrics->sell_usd;
+    Sample latest = {
+        metrics->mid, metrics->spread, state->trade_usd, state->trade_flow_usd, state->unknown_trade_side,
+        log1p(buy), log1p(sell), state->updates
     };
+    state->samples[state->next] = latest;
+    state->updates = 0;
     state->trade_usd = 0;
     state->trade_flow_usd = 0;
     state->unknown_trade_side = false;
@@ -194,10 +209,19 @@ bool rolling_update(Rolling *state, const Metrics *metrics, Features *out) {
     if (state->count < WINDOW) return false;
 
     double spread = 0, trade = 0, trade_flow = 0, mean = 0, sum_squares = 0;
+    double buy_mean = 0, sell_mean = 0, buy_m2 = 0, sell_m2 = 0;
+    size_t updates = 0, recent_updates = 0;
     bool trade_flow_known = true;
     for (size_t i = 0; i < WINDOW; ++i) {
         size_t index = (state->next + i) % WINDOW;
         Sample current = state->samples[index];
+        double db = current.buy - buy_mean, ds = current.sell - sell_mean;
+        buy_mean += db / (i + 1);
+        sell_mean += ds / (i + 1);
+        buy_m2 += db * (current.buy - buy_mean);
+        sell_m2 += ds * (current.sell - sell_mean);
+        updates += current.updates;
+        if (i >= WINDOW - 5) recent_updates += current.updates;
         trade += current.trade_usd;
         trade_flow += current.trade_flow_usd;
         trade_flow_known = trade_flow_known && !current.unknown_trade_side;
@@ -211,17 +235,33 @@ bool rolling_update(Rolling *state, const Metrics *metrics, Features *out) {
         }
     }
 
-    double buy = metrics->buy_usd, sell = metrics->sell_usd;
     *out = (Features) {
-        .buy = log1p(buy),
-        .sell = log1p(sell),
+        .buy = latest.buy,
+        .sell = latest.sell,
         .imbalance = buy + sell > 0 ? (buy - sell) / (buy + sell) : 0,
         .spread_bps = metrics->spread / metrics->mid * 10000,
         .spread_30s_bps = spread / 30 * 10000,
         .trade_usd_60s = log1p(trade),
         .volatility_60s_bps = sqrt(sum_squares / (WINDOW - 1)) * 10000,
         .trade_flow_usd_60s = copysign(log1p(fabs(trade_flow)), trade_flow),
-        .trade_flow_known = trade_flow_known
+        .trade_flow_known = trade_flow_known,
+        .history_ready = history_ready
     };
+    if (history_ready) {
+        Sample lag5 = state->samples[(state->next + WINDOW - 6) % WINDOW];
+        Sample lag15 = state->samples[(state->next + WINDOW - 16) % WINDOW];
+        out->buy_change_5s = latest.buy - lag5.buy;
+        out->sell_change_5s = latest.sell - lag5.sell;
+        out->buy_change_15s = latest.buy - lag15.buy;
+        out->sell_change_15s = latest.sell - lag15.sell;
+        out->buy_change_60s = latest.buy - lag60.buy;
+        out->sell_change_60s = latest.sell - lag60.sell;
+        out->buy_volatility_60s = sqrt(buy_m2 / WINDOW);
+        out->sell_volatility_60s = sqrt(sell_m2 / WINDOW);
+        out->book_updates_5s = log1p(recent_updates);
+        out->book_updates_60s = log1p(updates);
+        out->return_5s_bps = log(latest.mid / lag5.mid) * 10000;
+        out->return_60s_bps = log(latest.mid / lag60.mid) * 10000;
+    }
     return true;
 }

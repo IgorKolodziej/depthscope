@@ -34,7 +34,10 @@ class Market:
             return
         self.last_seen = second
         if kind == "book":
-            self.book.apply(*data)
+            snapshot, changes, checksum = data
+            self.book.apply(snapshot, changes, checksum)
+            if not snapshot and self.book.ready:
+                self.rolling.updates += len(changes)
             if self.book.ready and self.book.status != "valid":
                 raise ValueError("locked, crossed or one-sided book")
         elif kind in ("match", "last_match"):
@@ -131,10 +134,10 @@ class Processor:
             state = {name: value for name, value in vars(market).items() if name not in ("book", "rolling")}
             state["rolling"] = market.rolling.checkpoint()
             markets.append(dict(venue=venue, asset=asset, book=market.book.checkpoint(), state=state))
-        return dict(version=5, receipt_ns=self.receipt_ns, second=self.second, markets=markets)
+        return dict(version=6, receipt_ns=self.receipt_ns, second=self.second, markets=markets)
 
     def restore(self, checkpoint):
-        if checkpoint["version"] not in (1, 2, 3, 4, 5):
+        if checkpoint["version"] not in (1, 2, 3, 4, 5, 6):
             raise ValueError("unsupported checkpoint version")
         for row in checkpoint["markets"]:
             market = self.markets[(row["venue"], row["asset"])]

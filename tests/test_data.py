@@ -2,8 +2,9 @@ import json
 import tempfile
 import unittest
 from io import BytesIO
-from math import log1p
+from math import log, log1p
 from pathlib import Path
+from statistics import pstdev
 from threading import Event
 from unittest.mock import Mock, patch
 from zlib import crc32
@@ -128,6 +129,37 @@ class BookTests(unittest.TestCase):
         self.assertEqual(frame["features"], {})
         self.assertEqual(frame["asks"], [])
 
+    def test_depth_lags_volatility_returns_and_level_counts(self):
+        self.processor.process(snapshot(0))
+        history = {}
+        for second in range(1, 69):
+            # Two changes in one message, with an additional change every third second.
+            changes = [["sell", "1000.50", str(second)], ["buy", "999.50", str(70 - second)]]
+            if second % 3 == 0:
+                changes.append(["sell", "1001.01", str(second)])
+            if second == 68:
+                changes.append(["buy", "999.60", "1"])
+            self.processor.process(event(second, "message", "coinbase", dict(
+                type="l2update", product_id="BTC-USD", changes=changes,
+            )))
+            frame = self.processor.process(event(second))[("coinbase", "BTC")]
+            history[second] = frame
+            if second == 60:
+                self.assertNotIn("buy_change_60s", frame["features"])
+            if second >= 61:
+                features = frame["features"]
+                self.assertEqual(len(features), 20)
+                for side in ("buy", "sell"):
+                    depths = [log1p(history[t][side + "_usd"]) for t in range(second - 60, second + 1)]
+                    for lag in (5, 15, 60):
+                        self.assertAlmostEqual(features[f"{side}_change_{lag}s"], depths[-1] - depths[-1-lag])
+                    self.assertAlmostEqual(features[f"{side}_volatility_60s"], pstdev(depths[1:]))
+                for lag in (5, 60):
+                    prior = history[second - lag]["mid"]
+                    self.assertAlmostEqual(features[f"return_{lag}s_bps"], 10000 * log(frame["mid"] / prior))
+                    count = sum(2 + (t % 3 == 0) + (t == 68) for t in range(second - lag + 1, second + 1))
+                    self.assertAlmostEqual(features[f"book_updates_{lag}s"], log1p(count))
+
     def test_signed_flow_normalizes_venue_sides_and_preserves_gross_volume(self):
         self.processor.process(snapshot(0))
         self.processor.process(event(0, "message", "kraken", dict(
@@ -175,7 +207,7 @@ class BookTests(unittest.TestCase):
         checkpoint["version"] = 4
         for market in checkpoint["markets"]:
             rolling = market["state"]["rolling"]
-            del rolling["trade_flow_usd"], rolling["unknown_trade_side"]
+            del rolling["trade_flow_usd"], rolling["unknown_trade_side"], rolling["depth_count"], rolling["updates"]
             rolling["samples"] = [row[:3] for row in rolling["samples"]]
         restored = Processor()
         self.addCleanup(restored.close)
