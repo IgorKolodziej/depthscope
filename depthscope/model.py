@@ -12,18 +12,35 @@ DIRECTIONS = ("buy", "sell")
 
 
 class Linear:
+    """Learn a correction to the EWMA available when the forecast was issued."""
+
     def __init__(self):
-        self.weights = {}
+        from river import linear_model, optim, preprocessing
 
-    def predict_one(self, features):
-        log_value = sum(self.weights.get(name, 0) * value for name, value in features.items())
-        return expm1(min(40, max(0, log_value)))
+        self.scaler = preprocessing.StandardScaler()
+        self.regressor = linear_model.LinearRegression(loss=optim.losses.Huber(epsilon=0.2), l2=0.001)
 
-    def learn_one(self, features, target):
-        error = log1p(target) - log1p(self.predict_one(features))
-        step = 0.2 * error / sum(value * value for value in features.values())
-        for name, value in features.items():
-            self.weights[name] = self.weights.get(name, 0) + step * value
+    def __setstate__(self, state):
+        if "weights" in state:
+            # Legacy weights predicted absolute log depth and cannot initialize residuals.
+            self.__init__()
+        else:
+            self.__dict__.update(state)
+
+    def scale(self, features):
+        # River fits its own intercept. Keep the original features intact for the forest.
+        inputs = {k: v for k, v in features.items() if k != "bias"}
+        self.scaler.learn_one(inputs)
+        return self.scaler.transform_one(inputs)
+
+    def predict_one(self, scaled, baseline):
+        correction = self.regressor.predict_one(scaled)
+        if correction == 0:
+            return baseline
+        return expm1(min(40, max(0, log1p(baseline) + correction)))
+
+    def learn_one(self, scaled, baseline, target):
+        self.regressor.learn_one(scaled, log1p(target) - log1p(baseline))
 
 
 @dataclass
@@ -31,6 +48,7 @@ class Example:
     issued: int
     features: dict
     predictions: dict
+    linear_features: dict | None = None  # Absent in pre-River checkpoints.
 
 
 def river_model():
@@ -70,7 +88,10 @@ class Forecasts:
                         outcomes.append(dict(record, variant=variant, issued=saved.issued,
                                              due=second, actual=target, errors=errors))
                         if target is not None:
-                            self.models[model_key].learn_one(saved.features, target)
+                            if saved.linear_features is not None:
+                                self.models[model_key].learn_one(
+                                    saved.linear_features, saved.predictions["ewma"], target
+                                )
                             if self.forest_models is not None:
                                 self.forest_models[model_key].learn_one(saved.features, target)
                     if not issue or second % CADENCE or target is None or not frame["features"]:
@@ -87,14 +108,16 @@ class Forecasts:
                         features.update({f"peer_{name}": value for name, value in peer.items() if name not in CALENDAR})
                         if frame.get("mid") and peer_frame.get("mid"):
                             features["basis_bps"] = 10000 * log(frame["mid"] / peer_frame["mid"])
+                    linear = self.models[model_key]
+                    scaled = linear.scale(features)
                     values = {
                         "persistence": target,
                         "ewma": self.ewma[identity],
-                        "linear": self.models[model_key].predict_one(features),
+                        "linear": linear.predict_one(scaled, self.ewma[identity]),
                     }
                     if self.forest_models is not None:
                         values["forest"] = max(0, self.forest_models[model_key].predict_one(features))
-                    self.pending[model_key][second + HORIZON] = Example(second, features, values)
+                    queue[second + HORIZON] = Example(second, features, values, scaled)
                     predictions.append(dict(record, variant=variant, issued=second,
                                             due=second + HORIZON, values=values))
         return predictions, outcomes

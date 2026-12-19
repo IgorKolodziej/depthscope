@@ -25,8 +25,37 @@ class ForecastTests(unittest.TestCase):
         self.assertEqual(len(outcomes), 16)
         self.assertEqual({row["issued"] for row in outcomes}, {65})
         buy = next(row for row in outcomes if row["direction"] == "buy")
-        self.assertEqual(buy["errors"], {"persistence": 0.0, "ewma": 0.0, "linear": 100.0, "forest": 100.0})
-        self.assertGreater(next(row for row in predictions if row["direction"] == "buy")["values"]["linear"], 0)
+        self.assertEqual(buy["errors"], {"persistence": 0.0, "ewma": 0.0, "linear": 0.0, "forest": 100.0})
+        self.assertEqual(next(row for row in predictions if row["direction"] == "buy")["values"]["linear"], 100)
+
+    def test_linear_learns_from_issue_time_ewma_and_scaled_features(self):
+        model = Forecasts()
+        key = ("coinbase", "BTC", "buy", "single")
+
+        def step(second, depth, spread):
+            frame = dict(features={"spread": spread}, buy_usd=depth)
+            predictions, outcomes = model.step(second, {("coinbase", "BTC"): frame})
+            return predictions[0]["values"], outcomes
+
+        step(0, 100, 1)
+        cold, _ = step(5, 300, 3)
+        self.assertEqual(cold["linear"], cold["ewma"])
+        self.assertEqual(model.pending[key][60].linear_features, {"spread": 0.0})
+        self.assertEqual(model.pending[key][65].linear_features, {"spread": 1.0})
+        self.assertEqual(model.pending[key][65].features["spread"], 3)
+
+        # Depth rose from 100 at issue, even though it is below the latest EWMA.
+        updated, outcomes = step(60, 120, 4)
+        self.assertEqual(outcomes[0]["errors"]["linear"], 20)
+        self.assertGreater(updated["ewma"], 120)
+        self.assertGreater(updated["linear"], updated["ewma"])
+        self.assertEqual(model.models[key].regressor.weights.get("spread", 0), 0)
+
+        restored = pickle.loads(pickle.dumps(model))
+        expected = step(65, 160, 5)
+        model = restored
+        self.assertEqual(step(65, 160, 5), expected)
+        self.assertGreater(model.models[key].regressor.weights["spread"], 0)
 
     def test_combined_features_share_calendar_and_reverse_basis(self):
         frames = sample_frames()
@@ -55,3 +84,4 @@ class ForecastTests(unittest.TestCase):
                    and row["asset"] == "BTC")
         self.assertIsNone(buy["actual"])
         self.assertEqual(buy["errors"], {})
+        self.assertEqual(model.models["coinbase", "BTC", "buy", "single"].regressor.optimizer.n_iterations, 0)
