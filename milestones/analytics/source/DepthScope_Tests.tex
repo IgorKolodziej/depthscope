@@ -1,0 +1,92 @@
+\documentclass[10pt,a4paper]{article}
+\input{source/article-style.tex}
+\hypersetup{pdftitle={DepthScope Processing Milestone Tests},pdfauthor={Igor Kołodziej, Adam Kaniasty, Mateusz Iwaniuk, Hubert Kowalski}}
+\begin{document}
+\doctitle{Functional tests and analytical model evaluation (PM3)}
+
+This document records functional verification of the PM3 analytical module and updated preprocessing code, end-to-end streaming and Kappa replay checks, and machine learning evaluations across multiple feature and execution scenarios. Tests ran inside the \texttt{depthscope-processing-local} container image (Python 3.12, River 0.23.0, PyArrow 21.0.0, C17 library compiled with \texttt{gcc -O2 -Wall -Wextra -Werror}) with Docker Compose v2.28.1. All raw evidence files are stored under \texttt{milestones/analytics/evidence/}.
+
+\section{Functional tests for preprocessing and analytical module}
+\small
+\begin{tabularx}{\linewidth}{@{}P{8mm}P{27mm}LLL@{}}
+\toprule
+\textbf{ID} & \textbf{Objective} & \textbf{Steps} & \textbf{Expected result} & \textbf{Actual result}\\
+\midrule
+A01 & C17 band depth and rolling features & Feed 61 synthetic one-second frames with changing depths, midpoints and book updates into \texttt{Processor}, then trigger a market halt. & Band depth, 5/15/60 s depth changes, volatility, update counts and returns populate after 60/61 samples; halt clears usable metrics. & PASS. Both C17 rolling-window, lag, volatility and market-halt tests passed (\texttt{test\_data.py}).\\\addlinespace
+A02 & Signed trade flow and legacy checkpoint & Apply Coinbase maker-side trades, Kraken taker-side trades and an unknown-side trade; restore a pre-flow checkpoint. & Coinbase sides invert to taker sign; Kraken sides stay direct; unknown side suppresses signed flow while keeping gross volume. & PASS. Both trade-flow and legacy-checkpoint unit tests passed with exact numeric values.\\\addlinespace
+A03 & UTC calendar encoding & Evaluate \texttt{calendar\_features} across Friday 23:59:59, Saturday 00:00:00 and Monday 00:00:00 UTC boundaries. & Sine and cosine complete a 24-hour cycle; \texttt{is\_weekend} equals 1 on Saturday/Sunday and 0 on weekdays. & PASS. Weekend boundary calendar test passed across all three timestamps (\texttt{test\_data.py}).\\\addlinespace
+A04 & Forecast cadence, delayed scoring and checkpointing & Step \texttt{Forecasts(forest=True)} from second 65 to 124, serialize with \texttt{pickle}, restore and step second 125. & 16 predictions issue every 5 s; 16 outcomes resolve at $t+60$ s; saved prediction is scored before \texttt{learn\_one}. & PASS. Exact counts, timestamps and pre-update errors verified across pickle round-trip.\\\addlinespace
+A05 & River residual linear learning & Step \texttt{Forecasts()} on synthetic rising depth, inspect issue-time scaled features and weights before and after resolution, and pickle-restore. & Cold forecast equals EWMA; issue-time \texttt{StandardScaler} values are preserved; weights update only after label arrival. & PASS. Linear residual scaling and post-restore update test passed (\texttt{test\_forecasts.py}).\\\addlinespace
+A06 & Two-venue alignment and basis sign & Issue forecasts with Coinbase mid 101 and Kraken mid 100 across complete feature vectors. & Single-venue has 23 features; two-venue has 44 features sharing calendar once; \texttt{basis\_bps} reverses sign by venue. & PASS. Exact counts (23 and 44) and $\pm 10{,}000\ln(101/100)$ basis verified for both venues.\\\addlinespace
+A07 & Missing target handling & Issue forecasts at second 65, then set Coinbase BTC \texttt{buy\_usd} to \texttt{None} at second 125. & Outcome records \texttt{actual=None} and empty errors; optimizer iteration count remains zero. & PASS. Missing target neither scores as zero nor updates model weights.\\\addlinespace
+A08 & L2 book walking and execution policies & Walk a two-level ask book with 10 bps fee; step \texttt{Experiment} at seconds 65 and 125 with 70/30 depth forecasts. & Net USD equals 100,130.03; \texttt{equal\_now} splits 50/50 at 65; \texttt{forecast\_delayed} allocates 70/30 at 125. & PASS. Book-walking and execution policy test passed (\texttt{test\_execution.py}).\\\addlinespace
+A09 & PM2 regression suite & Run all 18 tests via \texttt{unittest discover -s tests -v} covering PM2 acquisition, CRC32, archive, fee schedule and load guard alongside A01--A08. & All 18 deterministic tests pass without error. & PASS. Ran 18 tests in 0.869 s, OK (\path{evidence/unit-tests.txt}).\\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\newpage
+\section{Live streaming, storage and Kappa replay checks}
+Live integration tests ran on the full nine-container Compose stack during 20 December 2026, 15:40:04--15:45:52 UTC (349 seconds).
+
+\small
+\begin{tabularx}{\linewidth}{@{}P{8mm}P{27mm}LLL@{}}
+\toprule
+\textbf{ID} & \textbf{Objective} & \textbf{Steps} & \textbf{Expected result} & \textbf{Actual result}\\
+\midrule
+A10 & Live streaming ingestion and load guard & Start all nine Compose services, collect for 5.8 minutes, inspect \texttt{collector} rate/lag logs and ClickHouse \texttt{raw\_events}. & Both venues stream without disconnects; downstream lag stays below the 30 s \texttt{LoadGuard} threshold. & PASS. 154,799 raw events (Coinbase 19,614; Kraken 134,834; 349 ticks; 0 disconnects). Max lag: \texttt{frames} 1 s, \texttt{processor}/\texttt{model} 4 s, \texttt{raw\_clickhouse} 4 s, \texttt{archive} 11 s (\path{evidence/collector.txt}).\\\addlinespace
+A11 & Archive and ClickHouse analytical tables & Stop \texttt{collector}, wait for flush, inspect SeaweedFS archive bounds and ClickHouse \texttt{observations} and \texttt{analytics}. & Last archived offset matches ClickHouse \texttt{raw\_events}; frames, metrics, forecasts and outcomes persist without gaps. & PASS. Offsets 0..154,798 archived across 223 Parquet files, 36 manifests and 1 checkpoint (15:45:00 UTC). ClickHouse holds 1,396 frames (348/349 valid per market), 1,396 metrics, 928 live forecasts and 736 outcomes.\\\addlinespace
+A12 & Deterministic Kappa replay parity & Run \texttt{replay} (\path{parity-20261220}) over 15:40:05--15:45:50 UTC and join payloads against \texttt{run='live'} in ClickHouse; compare replay outcomes against live outcomes. & 100\% payload identity across frames, metrics and post-warmup forecast outcomes. & PASS. Replayed 153,587 events in 31.5 s (4,884 events/s). Matched 1,384/1,384 \texttt{observations} frames, 1,384/1,384 \texttt{analytics} metrics and 448/448 post-warmup outcomes identically (\path{evidence/analysis-summary.json}).\\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\section{Recorded verification commands}
+\begin{verbatim}
+docker compose build processor && docker compose up -d --no-build
+docker compose run --rm --no-deps --entrypoint python -v "$PWD/tests:/app/tests:ro" \
+  processor -m unittest discover -s tests -v
+docker compose --profile research run --rm replay --run-id parity-20261220 \
+  --start 2026-12-20T15:40:05Z --end 2026-12-20T15:45:50Z
+python -m scripts.ablation /out/capture-20261220.jsonl.gz --warmup 150
+docker compose --profile research run --rm -v "$PWD/data:/data:ro" replay \
+  --run-id exec-buy-q25-fees --start 2026-12-20T15:42:35Z \
+  --end 2026-12-20T15:44:50Z --warmup 150 --quantity 25 --direction buy \
+  --fees-csv /data/fees.csv
+\end{verbatim}
+
+\newpage
+\section{Machine learning model and scenario evaluations}
+All model and execution scenarios were evaluated chronologically on the 20 December 2026 capture using a 150-second warmup and 28 issue times (15:42:35--15:44:50 UTC, 224 matched forecast targets).
+
+\subsection{Forecasting model scenarios}
+\small
+\begin{tabularx}{\linewidth}{@{}P{8mm}P{27mm}LLL@{}}
+\toprule
+\textbf{ID} & \textbf{Objective} & \textbf{Steps} & \textbf{Expected result} & \textbf{Actual result}\\
+\midrule
+M01 & Five-stage chronological feature ablation & Export all 154,799 archived events and run \texttt{scripts/ablation.py -{-}warmup 150} across \texttt{base}, \texttt{changes}, \texttt{dynamics}, \texttt{calendar} and \texttt{both}. & Measure MAE, RMSE and skill vs persistence on identical synchronized target sets across all 12 model/stage combinations. & PASS. Persistence \$269,836 MAE; EWMA \$239,690 (+11.17\%). Linear peaks at \texttt{dynamics/linear} \$232,886 (+13.69\%, RMSE \$381,016) and degrades at \texttt{both/linear} \$246,799 (+8.54\%). Forest leads all stages, peaking at \texttt{both/forest} \$208,146 (+22.86\%, RMSE \$360,326) (\path{evidence/ablation.txt}).\\\addlinespace
+M02 & Per-market generalization & Disaggregate the 224 post-warmup outcomes across all 8 venue, asset and side series and compute normalized MAE ($\mathrm{MAE}/\overline{D}$). & Identify whether gains hold across both BTC and ETH, both venues and both book sides rather than one dominant series. & PASS. \texttt{both/forest} leads 6/8 series (7.0--7.4\% nMAE on Coinbase BTC; +31.5\% skill on Kraken BTC sell; +43.3\% on Kraken ETH buy). Linear leads Kraken BTC buy (+16.5\%); EWMA edges Coinbase ETH sell (+0.9\%).\\\addlinespace
+M03 & Online cold-start warmup sensitivity & Compare full-session live outcomes (46 issue times, 368 targets per variant) against post-warmup outcomes (28 issue times, 224 targets). & Quantify cold-start stability before the first delayed labels arrive at $t+60$ s. & PASS (finding recorded). Residual linear remains stable from start (\$250,992 single-venue MAE, +13.42\% skill). Unwarmed \texttt{ARFRegressor} emits unstable initial values (\$6.44M full-session MAE) before converging to \$208,146 after warmup, confirming warmup gating is mandatory.\\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\newpage
+\subsection{Execution policy scenarios}
+\small
+\begin{tabularx}{\linewidth}{@{}P{8mm}P{27mm}LLL@{}}
+\toprule
+\textbf{ID} & \textbf{Objective} & \textbf{Steps} & \textbf{Expected result} & \textbf{Actual result}\\
+\midrule
+M04 & Execution scaling under zero fees (buy) & Run four isolated replays (quantities 10, 25, 50 and 200, buy, 0 bps) and compare forecast-guided routing against equal-delayed and immediate-single baselines. & Forecast-guided depth allocation reduces market impact relative to 50/50 split, with larger gains at larger order sizes. & PASS. Forecast routing wins 64.3\% (10 BTC, +0.05 bps), 92.9\% (25 BTC, +0.15 bps, +\$17/order), 100\% (50 BTC, +0.32 bps, +\$75/order) and 100\% (200 BTC, +2.20 bps, +\$2,042/order; slippage 9.88 vs 12.08 equal / 14.76 single). ETH wins 71.4--92.9\% (+0.08 to +0.26 bps).\\\addlinespace
+M05 & Sell-side basis sensitivity (0 bps) & Run \path{exec-sell-q25-nofee} (25 BTC and 25 ETH sells at 0 bps) and compare net proceeds against \texttt{equal\_delayed}. & Evaluate how depth-only routing reacts when the shallower venue quotes a higher midpoint (+0.78/+1.23 bps on Coinbase). & PASS (limitation verified). Depth-only routing sends 66\% BTC / 83\% ETH sells to Kraken, trailing equal split by 0.17 bps (BTC, -\$19.46/order) and 0.11 bps (ETH, -\$0.40/order). Confirms need for basis-aware routing in PM4.\\\addlinespace
+M06 & Asymmetric retail fee schedule & Run \path{exec-buy-q25-fees} and \path{exec-sell-q25-fees} with \path{data/fees.csv} (Coinbase 60 bps, Kraken 80 bps taker). & Measure net cost impact of a 20 bps venue fee gap against depth savings. & PASS (limitation verified). Fee-unaware forecast routing pays 3.50/3.83 bps more on BTC/ETH buys and 3.42/6.79 bps more on sells than equal split (0\% win rate), while \texttt{immediate\_single} routes 100\% to Coinbase (61.5--64.7 bps total).\\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\medskip
+\section{Summary and open test gaps}
+All 18 deterministic unit tests, all 3 live integration and Kappa parity checks, and all 6 analytical model and execution scenario evaluations completed and passed. Two engineering gaps are scheduled for PM4 testing: (1) fault-injection tests for mid-session WebSocket drops, internal trade-ID gaps and container restart recovery across \texttt{forecaster} and \texttt{result-store}, and (2) multi-hour captures spanning weekday and weekend sessions to test UTC calendar features and non-overlapping forecast evaluation blocks.
+\end{document}

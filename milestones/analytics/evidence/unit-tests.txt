@@ -1,0 +1,23 @@
+test_absolute_updates_and_trade_independence (test_data.BookTests.test_absolute_updates_and_trade_independence) ... ok
+test_c_rolling_window_and_market_halt (test_data.BookTests.test_c_rolling_window_and_market_halt) ... ok
+test_checkpoint_and_parquet_reproduce_exact_frames (test_data.BookTests.test_checkpoint_and_parquet_reproduce_exact_frames) ... ok
+test_depth_lags_volatility_returns_and_level_counts (test_data.BookTests.test_depth_lags_volatility_returns_and_level_counts) ... ok
+test_gap_suppresses_book_until_new_snapshot (test_data.BookTests.test_gap_suppresses_book_until_new_snapshot) ... ok
+test_kraken_checksum_truncation_and_bad_update (test_data.BookTests.test_kraken_checksum_truncation_and_bad_update) ... ok
+test_legacy_checkpoint_preserves_volume_without_inventing_trade_side (test_data.BookTests.test_legacy_checkpoint_preserves_volume_without_inventing_trade_side) ... ok
+test_parquet_archive_preserves_raw_events (test_data.BookTests.test_parquet_archive_preserves_raw_events) ... ok
+test_signed_flow_normalizes_venue_sides_and_preserves_gross_volume (test_data.BookTests.test_signed_flow_normalizes_venue_sides_and_preserves_gross_volume) ... ok
+test_utc_calendar_at_weekend_boundaries (test_data.BookTests.test_utc_calendar_at_weekend_boundaries) ... ok
+test_acquisition_start_requests_fresh_source_books (test_data.DataInputTests.test_acquisition_start_requests_fresh_source_books) ... ok
+test_fee_schedule_switches_at_the_effective_second (test_data.DataInputTests.test_fee_schedule_switches_at_the_effective_second) ... ok
+test_stop_on_sustained_lag (test_data.DataInputTests.test_stop_on_sustained_lag) ... ok
+test_walk_prices_and_same_time_control (test_execution.ExecutionTests.test_walk_prices_and_same_time_control) ... ok
+test_combined_features_share_calendar_and_reverse_basis (test_forecasts.ForecastTests.test_combined_features_share_calendar_and_reverse_basis) ... ok
+test_exact_cadence_and_saved_prediction_scored_before_learn (test_forecasts.ForecastTests.test_exact_cadence_and_saved_prediction_scored_before_learn) ... ok
+test_linear_learns_from_issue_time_ewma_and_scaled_features (test_forecasts.ForecastTests.test_linear_learns_from_issue_time_ewma_and_scaled_features) ... ok
+test_missing_target_is_not_zero_or_training_data (test_forecasts.ForecastTests.test_missing_target_is_not_zero_or_training_data) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 1.093s
+
+OK

@@ -1,0 +1,16 @@
+Capture UTC 2026-12-20 15:40:04+00:00 through 2026-12-20 15:45:52+00:00
+Matched targets 224 at 28 issue times
+Targets by market Counter({('coinbase', 'BTC'): 56, ('kraken', 'ETH'): 56, ('kraken', 'BTC'): 56, ('coinbase', 'ETH'): 56})
+Stage/model               MAE USD     RMSE USD  MAE skill
+persistence             269835.50    452754.35      0.00%
+ewma                    239690.03    401441.70     11.17%
+base/linear             235081.59    387858.69     12.88%
+base/forest             213001.70    355310.00     21.06%
+changes/linear          233079.87    384842.48     13.62%
+changes/forest          214701.30    366603.68     20.43%
+dynamics/linear         232885.90    381015.81     13.69%
+dynamics/forest         214202.03    359281.56     20.62%
+calendar/linear         236715.24    386132.62     12.27%
+calendar/forest         215308.20    366633.17     20.21%
+both/linear             246799.12    396849.33      8.54%
+both/forest             208146.32    360325.57     22.86%

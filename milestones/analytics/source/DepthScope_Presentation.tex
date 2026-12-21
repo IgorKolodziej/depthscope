@@ -1,0 +1,194 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,booktabs,tabularx,array,tikz,graphicx}
+\graphicspath{{source/}}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+
+\title{DepthScope}
+\subtitle{Stream processing architecture and analytical module (PM3)}
+\author[DepthScope team]{Igor Kołodziej \and Adam Kaniasty \and Mateusz Iwaniuk \and Hubert Kowalski}
+\date{20 December 2026}
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}{Progress from PM2 to PM3}
+\small
+\begin{tabularx}{\linewidth}{@{}P{28mm}LL@{}}
+\toprule
+\textbf{Layer} & \textbf{PM2 baseline} & \textbf{Added in PM3}\\
+\midrule
+Native C17 engine & L2 book validation and CRC32 checks & Exact 10 bps depth bands and 60 s circular rolling buffers\\\addlinespace
+Kafka and storage & Raw log, Parquet archive, \texttt{observations} & \texttt{forecaster}, \texttt{result-store}, \texttt{results} topic, \texttt{analytics} table\\\addlinespace
+Online ML (River) & Planned regression design & Huber residual linear model and Adaptive Random Forest\\\addlinespace
+Kappa replay & 120 s book-level replay check & Analytical replay with execution simulator and feature ablation\\
+\bottomrule
+\end{tabularx}\par
+\medskip
+{\small Only the Streamlit + Plotly live dashboard remains for PM4.}
+\end{frame}
+
+\begin{frame}{Complete PM3 Kappa architecture}
+\centering
+\includegraphics[width=0.82\linewidth,height=0.80\textheight,keepaspectratio]{system-architecture.pdf}
+\end{frame}
+
+\begin{frame}{Data engineering stack: why each component}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}P{31mm}P{34mm}L@{}}
+\toprule
+\textbf{Component} & \textbf{Role} & \textbf{Key engineering mechanism}\\
+\midrule
+Apache Kafka 4.1 (KRaft) & Single ordered event log & 7 single-partition topics, \texttt{zstd} idempotent writes, manual offset ownership, \texttt{LoadGuard} backpressure.\\\addlinespace
+C17 library (\texttt{book.c}) & Hot-path book and features & Exact \texttt{int64\_t} / \texttt{\_\_int128} fixed-point math, \texttt{zlib} CRC32, 60-slot ring buffer via \texttt{ctypes}.\\\addlinespace
+ClickHouse 25.8 & Columnar serving store & \texttt{ReplacingMergeTree} tables, \texttt{Delta+ZSTD(3)} raw codecs, \texttt{run}-keyed live vs replay isolation.\\\addlinespace
+SeaweedFS + Parquet & Immutable archive & Hive-partitioned \texttt{zstd} Parquet, offset-checked manifests, 300 s book checkpoints.\\\addlinespace
+River + atomic state & Streaming ML services & Decoupled \texttt{forecaster} with \texttt{fsync} + \texttt{os.replace} checkpoints every 60 s.\\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+\begin{frame}{Live pipeline throughput, lag and Kappa parity}
+\begin{columns}[T,onlytextwidth]
+\column{0.31\textwidth}
+\begin{block}{Live capture (5.8 min)}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{0.35em}
+\item 155k Kafka raw events
+\item 443 msg/s combined inflow
+\item 0 disconnects across both feeds
+\item 348 / 349 valid seconds per market
+\end{itemize}
+\end{block}
+\column{0.32\textwidth}
+\begin{block}{Backpressure and storage}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{0.35em}
+\item Max lag 11 s (30 s guard limit)
+\item Processor and model lag: 4 s
+\item 223 Zstd Parquet files archived
+\item 36 manifests + 1 state checkpoint
+\end{itemize}
+\end{block}
+\column{0.32\textwidth}
+\begin{block}{Deterministic replay}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{0.35em}
+\item 4,884--6,268 events/s (>13x live)
+\item 100\% frame and metric identity
+\item 100\% forecast outcome identity
+\item Same C17 + River code path
+\end{itemize}
+\end{block}
+\end{columns}
+\vspace{4mm}
+\centering
+{\footnotesize Verified on 20 December 2026 (15:40:04--15:45:52 UTC) across all 9 Docker Compose containers.}
+\end{frame}
+
+\begin{frame}{EDA: visible liquidity dynamics}
+\centering
+\includegraphics[width=0.92\linewidth,height=0.58\textheight,keepaspectratio]{eda_depth_timeseries.pdf}\par
+\vspace{2mm}
+\small
+\begin{itemize}\setlength{\itemsep}{0.25em}
+\item Kraken holds 2--4x deeper 10 bps liquidity than Coinbase across both assets.
+\item Rapid 60-second depth swings on Kraken motivate short-horizon forecasting.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{EDA: depth, price basis and spread distributions}
+\centering
+\includegraphics[width=0.92\linewidth,height=0.56\textheight,keepaspectratio]{eda_distributions.pdf}\par
+\vspace{2mm}
+\small
+\begin{itemize}\setlength{\itemsep}{0.25em}
+\item Coinbase trades slightly higher (+0.8 to +1.2 bps) with tighter BTC spreads.
+\item Price advantage and depth advantage sit on different venues.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Preprocessing and online learning loop}
+\centering
+\usebeamercolor{structure}
+\begin{tikzpicture}[x=0.92cm,y=0.90cm,font=\footnotesize,
+  flow/.style={-{Stealth[length=1.8mm]},draw=structure.fg,line width=0.8pt}]
+\fill[structure.fg!10] (0,0.35) rectangle (6,1.02);
+\node[align=center] at (3.0,0.68) {C17 circular window at $t$\\60/61 valid 1 s samples};
+\draw[structure.fg,thick] (0,0)--(12.2,0);
+\foreach \x in {0,0.6,...,5.4}{\draw[structure.fg] (\x,-0.07)--(\x,0.07);}
+\draw[thick] (6,-0.12)--(6,1.12);
+\draw[thick] (12,-0.12)--(12,0.22);
+\node[below,align=center] at (0,-0.12) {$t-60$ s};
+\node[below,align=center] at (6,-0.12) {$t$: issue forecast (5 s cadence)};
+\node[below,align=center] at (12,-0.12) {$t+60$ s: score, then learn};
+\draw[flow] (6.15,0.68)--node[above]{Strict delayed-label queue (no leakage)}(11.85,0.68);
+\end{tikzpicture}
+\vspace{3mm}
+\small
+\begin{itemize}\setlength{\itemsep}{0.3em}
+\item 23 single-venue features in C17 + UTC calendar; 44 features with peer venue and basis.
+\item Strict gating: invalid or gapped seconds emit \texttt{null} and reset the buffer (no zero imputation).
+\item Models: Persistence, EWMA, River Huber linear residual (scaled), Adaptive Forest (raw).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Forecast evaluation: ablation and per-market accuracy}
+\centering
+\includegraphics[width=0.92\linewidth,height=0.54\textheight,keepaspectratio]{model_ablation_and_forecasts.pdf}\par
+\vspace{1.5mm}
+\small
+\begin{itemize}\setlength{\itemsep}{0.2em}
+\item Adaptive Forest leads overall (+23\% MAE skill vs persistence, best on 6 of 8 series).
+\item Linear residual peaks on single-venue dynamics (+14\%); 44 inputs add online SGD variance.
+\item Forest requires warmup gating; EWMA-anchored linear stays stable from cold start.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Execution policy simulation via Kappa replay}
+\centering
+\includegraphics[width=0.92\linewidth,height=0.54\textheight,keepaspectratio]{execution_policy_comparison.pdf}\par
+\vspace{1.5mm}
+\small
+\begin{itemize}\setlength{\itemsep}{0.2em}
+\item Symmetric fees (buys): forecast-guided splits lower slippage as order size grows.
+\item Sells: depth-only allocation misses Coinbase's slight price premium.
+\item Asymmetric retail fees (60 vs 80 bps): venue fee gap outweighs depth savings.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Verification summary and PM4 roadmap}
+\begin{columns}[T,onlytextwidth]
+\column{0.47\textwidth}
+\begin{block}{Verified in PM3}
+\small
+\begin{itemize}\setlength{\itemsep}{0.35em}
+\item 18 / 18 unit tests passing (0.87 s)
+\item 100\% bit-exact Kappa replay parity
+\item 5-stage ablation and 7 execution replays
+\item Evidence archived in \texttt{milestones/analytics/}
+\end{itemize}
+\end{block}
+\column{0.50\textwidth}
+\begin{block}{Remaining for PM4}
+\small
+\begin{itemize}\setlength{\itemsep}{0.35em}
+\item Streamlit + Plotly live dashboard
+\item Fee- and basis-aware routing policy
+\item Multi-hour weekday and weekend captures
+\item Fault-injection and restart recovery tests
+\end{itemize}
+\end{block}
+\end{columns}
+\end{frame}
+
+\end{document}

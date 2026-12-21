@@ -1,0 +1,93 @@
+\documentclass[tikz,border=5pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\definecolor{ink}{HTML}{142C38}
+\definecolor{inputfill}{HTML}{E2F1F4}
+\definecolor{inputstroke}{HTML}{22778B}
+\definecolor{procfill}{HTML}{FFFFFF}
+\definecolor{procstroke}{HTML}{6E8591}
+\definecolor{storefill}{HTML}{EAF3EE}
+\definecolor{storestroke}{HTML}{42775D}
+\definecolor{grpbg}{HTML}{F7FAFB}
+\definecolor{grpstroke}{HTML}{CBD9DF}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  text=ink,
+  basebox/.style={rounded corners=2.5pt, align=center, inner sep=5.5pt, line width=0.9pt},
+  input/.style={basebox, fill=inputfill, draw=inputstroke},
+  proc/.style={basebox, fill=procfill, draw=procstroke},
+  store/.style={basebox, fill=storefill, draw=storestroke},
+  planned/.style={basebox, fill=procfill, draw=procstroke, dashed},
+  grp/.style={rounded corners=3pt, fill=grpbg, draw=grpstroke, line width=0.7pt, inner xsep=8pt, inner ysep=7pt},
+  arr/.style={-{Stealth[length=2.1mm,width=1.6mm]}, draw=ink!75, line width=0.85pt},
+  darr/.style={arr, dashed}
+]
+
+% Row 1: Sources
+\node[input, text width=4.8cm] (cb) {Coinbase Exchange\\{\scriptsize L2 book, matches, heartbeat, status}};
+\node[input, text width=4.8cm, right=14mm of cb] (kr) {Kraken Spot v2\\{\scriptsize L2 book (depth 1,000), trades, instrument}};
+
+% Row 2: Collector + Kafka
+\node[input, text width=11.4cm, below=8mm of $(cb.south)!0.5!(kr.south)$] (kafka)
+  {1. Collector and Apache Kafka raw event log (\texttt{depthscope.raw})\\{\scriptsize Receipt-time ordering, 1 s clock ticks, load guard, resync control}};
+
+% Row 3: Stream processing layer
+\node[proc, text width=5.3cm, below=14mm of kafka.south, xshift=-3.1cm] (proc)
+  {2. C17 Book and Rolling Processor\\{\scriptsize Validation, 10 bps depth, 23 rolling features}\\{\scriptsize Topics: \texttt{frames}, \texttt{checkpoints}, \texttt{resync}}};
+\node[proc, text width=5.3cm, right=9mm of proc] (fore)
+  {3. Online Forecaster (River)\\{\scriptsize Linear Huber residual + ARFRegressor}\\{\scriptsize Predict every 5 s, score after 60 s (\texttt{results})}};
+\node[font=\sffamily\scriptsize\bfseries, text=ink!80, anchor=south west] (lstream) at ([yshift=1.5mm]proc.north west) {Stream processing layer};
+
+% Row 4: Storage & Serving
+\node[store, text width=3.5cm, below=16mm of proc.south, xshift=-1.2cm] (seaweed)
+  {SeaweedFS Object Store\\{\scriptsize Zstd Parquet archive,}\\{\scriptsize manifests, checkpoints}};
+\node[store, text width=4.4cm, right=7.5mm of seaweed] (ch)
+  {ClickHouse Serving Store\\{\scriptsize \texttt{raw\_events}, \texttt{observations},}\\{\scriptsize \texttt{analytics} (metrics, forecasts, exec)}};
+\node[planned, text width=3.5cm, right=7.5mm of ch] (dash)
+  {4. Live Dashboard (PM4)\\{\scriptsize Streamlit + Plotly views,}\\{\scriptsize live forecasts and quality}};
+\node[font=\sffamily\scriptsize\bfseries, text=ink!80, anchor=south west] (lserve) at ([yshift=1.5mm]seaweed.north west) {Storage and serving layer};
+
+% Row 5: Replay & Fees
+\node[store, text width=3.5cm, below=14mm of seaweed] (fees)
+  {Fee Schedule CSV\\{\scriptsize Dated maker/taker bps}\\{\scriptsize (\texttt{data/fees.csv})}};
+\node[proc, text width=8.65cm, right=7.5mm of fees] (replay)
+  {Analytical Replay and Execution Simulator\\{\scriptsize Isolated topic \texttt{depthscope.replay.<run\_id>} through C17 validator, River models and 4 execution policies}};
+\node[font=\sffamily\scriptsize\bfseries, text=ink!80, anchor=south west] (lreplay) at ([yshift=1.5mm]fees.north west) {Kappa reprocessing and policy evaluation};
+
+% Background groups
+\begin{scope}[on background layer]
+  \node[grp, fit=(lstream)(proc)(fore)] (gstream) {};
+  \node[grp, fit=(lserve)(seaweed)(ch)(dash)] (gserve) {};
+  \node[grp, fit=(lreplay)(fees)(replay)] (greplay) {};
+\end{scope}
+
+% Edges
+\draw[arr] (cb.south) -- (cb.south |- kafka.north);
+\draw[arr] (kr.south) -- (kr.south |- kafka.north);
+
+\draw[arr] (kafka.south -| proc.north) -- (proc.north);
+\draw[arr] (proc.east) -- (fore.west);
+
+% Kafka -> SeaweedFS (archiver), routed outside group box cleanly
+\draw[arr] (kafka.west) -- ++(-0.95,0) |- (seaweed.west);
+% Processor -> SeaweedFS (checkpoints)
+\draw[arr] ([xshift=-0.9cm]proc.south) -- ([xshift=-0.9cm]proc.south |- seaweed.north);
+% Processor -> ClickHouse (raw + frame-store)
+\draw[arr] ([xshift=0.7cm]proc.south) -- ++(0,-0.45) -| ([xshift=-0.8cm]ch.north);
+% Forecaster -> ClickHouse (result-store)
+\draw[arr] ([xshift=-1.0cm]fore.south) -- ++(0,-0.45) -| ([xshift=0.8cm]ch.north);
+% ClickHouse -> Dashboard (planned)
+\draw[darr] (ch.east) -- (dash.west);
+
+% SeaweedFS -> Replay & Fees -> Replay & Replay -> ClickHouse
+\draw[arr] (seaweed.south) -- ++(0,-0.38) -| ([xshift=-2.3cm]replay.north);
+\draw[arr] (fees.east) -- (replay.west);
+\draw[arr] ([xshift=-0.7cm]replay.north) -- ([xshift=-0.7cm]replay.north |- ch.south);
+
+\end{tikzpicture}
+\end{document}

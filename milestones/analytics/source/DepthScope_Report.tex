@@ -1,0 +1,373 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[margin=17.5mm,top=16.5mm,bottom=16.5mm,headheight=13pt,headsep=5mm]{geometry}
+\usepackage{microtype}
+\usepackage{array,tabularx,booktabs,float}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{fancyhdr,lastpage}
+\usepackage{graphicx}
+\graphicspath{{source/}}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={DepthScope Processing Milestone Report},
+  pdfauthor={Igor Kołodziej, Adam Kaniasty, Mateusz Iwaniuk, Hubert Kowalski},
+  pdfsubject={Stream processing architecture, analytical module and model evaluation}
+}
+\urlstyle{same}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.5pt}
+\linespread{1.02}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{5.5pt}{2pt}
+\captionsetup{font=small,labelfont=bf,labelsep=period,skip=3pt}
+\renewcommand{\arraystretch}{1.06}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{5.5pt plus 1.5pt minus 1.5pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small DepthScope}
+\fancyhead[R]{\small Processing milestone (PM3)}
+\fancyfoot[C]{\small\thepage\ of \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage\ of \pageref*{LastPage}}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\begin{document}
+\thispagestyle{plain}
+
+\begin{center}
+{\fontsize{22}{25}\selectfont\bfseries DepthScope}\par
+\vspace{4pt}
+{\fontsize{14}{17}\selectfont Stream processing architecture and analytical module\\Project milestone 3 report}\par
+\vspace{5pt}
+{\small Igor Kołodziej \quad Adam Kaniasty \quad Mateusz Iwaniuk \quad Hubert Kowalski}\par
+\vspace{4pt}
+{\small 20 December 2026\par}
+\end{center}
+\vspace{2pt}
+
+\section{Updates to the PM2 report}
+At the end of PM2, DepthScope covered live ingestion from two market feeds, C17 order-book validation, ClickHouse persistence, Parquet archiving and deterministic book replay. In PM3, we extended this Kappa pipeline with native C17 rolling feature computation, decoupled online forecasting services on Kafka, an analytical ClickHouse serving table and a deterministic execution-policy replay engine.
+
+Table~\ref{tab:pm2-changes} summarizes the engineering and modelling revisions introduced since PM2.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{34mm}L{50mm}Y@{}}
+\toprule
+\textbf{Area} & \textbf{Change from PM2} & \textbf{Justification}\\
+\midrule
+Native C17 feature engine & Moved $\pm 10$ bps depth integration and 60-sample circular rolling buffers into \texttt{book.c}. & Keeps hot-path processing fast (up to 6,268 events/s in replay) and avoids Python GC pauses and floating-point drift.\\
+Decoupled forecasting services & Added \texttt{forecaster}, \texttt{result-store} and the \texttt{depthscope.results} Kafka topic. & Isolates online ML updates and 60 s model checkpointing from book validation and ClickHouse ingestion.\\
+ClickHouse analytical schema & Added an \texttt{analytics} \texttt{ReplacingMergeTree} table alongside \texttt{observations} and \texttt{raw\_events}. & Preserves PM2 acquisition records unchanged while indexing metrics, forecasts, outcomes and replays by \texttt{run} ID.\\
+Online linear formulation & Replaced custom zero-initialized SGD with River \texttt{StandardScaler} and Huber \texttt{LinearRegression} over EWMA. & Zero-initialized linear weights produced over \$1.1M MAE in early pilots; residual learning anchors cold-start forecasts to EWMA.\\
+Online tree warmup & Enforced a 150-second evaluation warmup before scoring \texttt{ARFRegressor}. & Online tree ensembles emit erratic outputs before their first delayed labels resolve at $t+60$ s.\\
+Routing cost findings & Evaluated depth-only routing under both 0 bps and \texttt{data/fees.csv} (60 vs 80 bps taker). & Replay showed asymmetric venue fees outweigh depth slippage; fee-aware routing is scheduled for PM4.\\
+\bottomrule
+\end{tabularx}
+\caption{Summary of architectural, systems and modelling revisions since the PM2 report.}
+\label{tab:pm2-changes}
+\end{table}
+
+\section{System architecture and engineering stack}
+DepthScope implements a Kappa architecture in Docker Compose (nine long-lived services plus an on-demand \texttt{replay} profile). Apache Kafka serves as the single ordered event log for real-time stream processing, archival persistence and deterministic historical reprocessing. Figure~\ref{fig:arch} illustrates the complete PM3 system; only the Streamlit and Plotly dashboard remains for PM4.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.79\textwidth]{system-architecture.pdf}
+\caption{Complete DepthScope Kappa architecture in PM3. Solid boxes are deployed and verified in Docker Compose; only the PM4 Streamlit dashboard (dashed) remains.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Core engineering components}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{34mm}L{33mm}Y@{}}
+\toprule
+\textbf{Technology} & \textbf{Role in DepthScope} & \textbf{Key engineering design choices}\\
+\midrule
+Apache Kafka 4.1.2 (KRaft mode) & Single ordered event log and service bus & Single-partition topics guarantee total receipt-time order; idempotent \texttt{zstd} producers with 16 MB message ceiling; manual consumer offset assignment (\texttt{enable.auto.commit=False}) with watermark verification.\\
+C17 shared library (\texttt{book.c} via \texttt{ctypes}) & Hot-path book state and rolling features & Exact \texttt{int64\_t} $10^{-8}$ fixed-point levels in sorted dynamic arrays; exact \texttt{\_\_int128} $\pm 10$ bps boundary checks; native \texttt{zlib} CRC32 verification; 60-slot circular ring buffer (\texttt{Rolling}) compiled with \texttt{-O2 -Wall -Wextra -Werror}.\\
+ClickHouse 25.8 & Columnar OLAP serving store & Three \texttt{ReplacingMergeTree} tables: monthly partitioned \texttt{raw\_events} with \texttt{Delta+ZSTD(3)} timestamp and \texttt{ZSTD(3)} payload codecs; idempotent \texttt{observations} and \texttt{analytics} keyed by \texttt{run} ID.\\
+SeaweedFS 4.22 + PyArrow Parquet & S3-compatible immutable archive & Hive-partitioned \texttt{zstd} Parquet batches (\texttt{venue/asset/date/hour}), JSON offset-range manifests with strict gap checks, and 300 s serialized C17 book and rolling-window checkpoints.\\
+River 0.23.0 + POSIX atomic state & Online streaming ML and crash recovery & Decoupled \texttt{forecaster} maintains delayed label queues and checkpoints \texttt{model.pkl} every 60 s via temp file, \texttt{fsync(fd)}, \texttt{os.replace} and \texttt{fsync(dir)}; identical atomic offset commits across all consumers.\\
+\bottomrule
+\end{tabularx}
+\caption{Data-engineering stack and systems-level design choices implemented in PM3.}
+\label{tab:stack}
+\end{table}
+
+\subsection{Kafka topics, backpressure and deterministic Kappa replay}
+Seven Kafka topics coordinate ingestion, analytics, fault recovery and isolated batch replay (Table~\ref{tab:topics}). All five downstream consumers (\texttt{processor}, \texttt{raw\_clickhouse}, \texttt{archive}, \texttt{frames}, \texttt{model}) publish their latest processed event second to \texttt{depthscope.progress}. Inside \texttt{collector}, \texttt{LoadGuard} samples pipeline lag every 10 seconds after a 90-second startup grace window and halts capture cleanly (emitting disconnect markers) if any stage exceeds 30 seconds for three consecutive samples. Checksum failures, 10-second feed staleness or trade gaps trigger \texttt{depthscope.resync}, prompting \texttt{collector} to reconnect and request fresh snapshots.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{48mm}Y@{}}
+\toprule
+\textbf{Kafka topic} & \textbf{Partitioning, retention and payload}\\
+\midrule
+\texttt{depthscope.raw} & Ordered raw JSON messages, connect/disconnect events and 1 s UTC ticks (7-day retention).\\
+\texttt{depthscope.frames} & Per-second validated book levels, status, spreads, 10 bps depth and 23 rolling features.\\
+\texttt{depthscope.results} & Live 5-second forecast batches and 60-second delayed scored outcomes from \texttt{forecaster}.\\
+\texttt{depthscope.progress} & Stage name and latest processed event second consumed by \texttt{LoadGuard}.\\
+\texttt{depthscope.resync} & Venue snapshot-refresh signals triggered on startup or book invalidation.\\
+\texttt{depthscope.checkpoints} & Serialized C17 book and rolling-window state paired with the next raw Kafka offset.\\
+\texttt{depthscope.replay.<run\_id>} & Exclusive per-run replay topic (24-hour retention) fed from SeaweedFS Parquet batches.\\
+\bottomrule
+\end{tabularx}
+\caption{Kafka topics in the PM3 Compose deployment (all single-partition for strict event ordering).}
+\label{tab:topics}
+\end{table}
+
+During replay, \texttt{services.replay} loads the latest SeaweedFS checkpoint at or before $t_{\mathrm{start}} - \mathrm{warmup}$, streams Parquet files through \texttt{heapq.merge} while verifying consecutive Kafka offsets, publishes events to an exclusive replay topic (\path{depthscope.replay.<run_id>}), and runs the exact same \texttt{Processor} and \texttt{Forecasts} code used in live mode. Because all state transitions are deterministic and ClickHouse isolates runs by \texttt{run} key, replay and live streams can be joined directly to verify bit-exact parity.
+
+\section{Exploratory data analysis}
+\subsection{Stream throughput, pipeline lag and replay parity}
+All EDA, forecasting and execution results come from a continuous live capture recorded on 20 December 2026 from 15:40:04 to 15:45:52 UTC (349 seconds) on the full nine-container stack. Table~\ref{tab:inflow} summarizes measured ingestion rates and pipeline health.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}Yrrrrr@{}}
+\toprule
+\textbf{Venue} & \textbf{Messages} & \textbf{Mean msg/s} & \textbf{Payload kB/s} & \textbf{Valid frames} & \textbf{Disconnects}\\
+\midrule
+Coinbase Exchange & 19,614 & 56.2 & 47.2 & 348 / 349 (each asset) & 0\\
+Kraken Spot v2 & 134,834 & 386.3 & 77.0 & 348 / 349 (each asset) & 0\\
+\bottomrule
+\end{tabularx}
+\caption{Measured inflow across 349 seconds (154,799 total Kafka raw events including 349 ticks and 2 connection events).}
+\label{tab:inflow}
+\end{table}
+
+Only second 0 (15:40:04 UTC) reported \texttt{initializing} while snapshots arrived; every subsequent second (348 per market, 1,392 valid frames) passed all validation checks. Maximum downstream lag stayed well inside the 30-second \texttt{LoadGuard} budget: 1 s (\texttt{frames}), 4 s (\texttt{processor}, \texttt{model}, \texttt{raw\_clickhouse}) and 11 s (\texttt{archive}, matching its 10-second flush cycle). SeaweedFS archived all offsets \texttt{0..154,798} across 223 Parquet files, 36 offset manifests and one book checkpoint (15:45:00 UTC). Isolated Kappa replay (\texttt{parity-20261220}) reprocessed 153,587 events in 31.5 seconds (4,884 events/s; execution replays reached 6,268 events/s, over 13x real time) and matched 1,384/1,384 \texttt{observations} frames, 1,384/1,384 \texttt{analytics} metrics and 448/448 post-warmup outcomes identically to live records.
+
+\subsection{Liquidity time series and statistical distributions}
+Figure~\ref{fig:eda-ts} shows the 1-second visible USD depth inside $\pm 10$ bps of midpoint across the four markets, marking the 150-second online warmup, 136-second scored issue window (28 issue instants) and final 60-second horizon. Table~\ref{tab:eda-stats} and Figure~\ref{fig:eda-dist} report summary statistics and empirical distributions over the 348 valid seconds.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{eda_depth_timeseries.pdf}
+\caption{One-second visible USD depth inside 10 bps of midpoint during the capture. Solid lines show ask depth (buy target); dashed lines show bid depth (sell target).}
+\label{fig:eda-ts}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{23mm}rrrrrrr@{}}
+\toprule
+\textbf{Market} & \textbf{Mean mid} & \textbf{Spread} & \textbf{Buy mean} & \textbf{Buy std} & \textbf{Sell mean} & \textbf{Sell std} & \textbf{Vol 60 s}\\
+ & \textbf{(USD)} & \textbf{(bps)} & \textbf{(k USD)} & \textbf{(k USD)} & \textbf{(k USD)} & \textbf{(k USD)} & \textbf{(bps)}\\
+\midrule
+Coinbase BTC & 46,336.53 & 0.006 & 1,471.1 & 129.8 & 1,458.0 & 128.5 & 0.78\\
+Kraken BTC & 46,332.93 & 0.028 & 3,380.1 & 677.9 & 2,996.9 & 730.1 & 0.77\\
+Coinbase ETH & 1,530.90 & 0.552 & 444.9 & 61.3 & 252.9 & 37.5 & 0.94\\
+Kraken ETH & 1,530.71 & 0.417 & 987.8 & 192.2 & 1,195.2 & 135.5 & 0.86\\
+\bottomrule
+\end{tabularx}
+\caption{Microstructure summary across 348 valid seconds per market (289 frames with full 60-second rolling volatility).}
+\label{tab:eda-stats}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{eda_distributions.pdf}
+\caption{Empirical distributions from the 348-second valid capture: BTC 10 bps buy depth (left), Coinbase-minus-Kraken midpoint basis (center) and relative bid-ask spreads excluding outliers (right).}
+\label{fig:eda-dist}
+\end{figure}
+
+Two structural properties shape downstream modelling. First, Kraken holds 2.1--4.7x deeper displayed liquidity within 10 bps than Coinbase, but with higher short-term variance (20.1\% relative std on Kraken BTC buy depth versus 8.8\% on Coinbase, visible as a bimodal histogram in Figure~\ref{fig:eda-dist}). Second, cross-venue midpoint basis $10{,}000\ln(m_{\mathrm{CB}}/m_{\mathrm{KR}})$ averaged $+0.78$ bps on BTC and $+1.23$ bps on ETH, while BTC spreads stayed near the single-tick floor (<0.03 bps) and ETH spreads were wider and right-skewed (0.42--0.55 bps mean).
+
+\section{Data preprocessing}
+Preprocessing runs inside a single shared \texttt{Processor} path used identically by live ingestion and replay.
+
+\subsection{Validation, fixed-point band integration and missing-data gating}
+Incoming prices and quantities are converted through Python \texttt{Decimal} into exact $10^{-8}$ fixed-point \texttt{int64\_t} units in \texttt{book.c}. Updates overwrite absolute quantities, zero deletes a level, and trades never decrement book depth. Band boundaries use exact \texttt{\_\_int128} integer comparisons ($2000 \cdot p \le 2002 \cdot m$ on asks and $2000 \cdot p \ge 1998 \cdot m$ on bids) with \texttt{long double} notional accumulation. Incomplete or invalid states are gated rather than imputed:
+\begin{itemize}\itemsep0pt
+\item Initializing, disconnected, stale (>10 s), halted (\texttt{market\_*}) or CRC32-failed books emit \texttt{null} metrics and clear the C17 rolling buffer.
+\item If Kraken's 1,000-level truncation ends short of $\pm 10$ bps from midpoint, \texttt{buy\_covered} or \texttt{sell\_covered} becomes false and that side's target is emitted as \texttt{null}.
+\item Base rolling features activate only after 60 consecutive valid seconds; 60-second lag features require 61 consecutive valid observations (\texttt{history\_ready}). Any tick gap resets the buffer.
+\item Signed trade flow normalizes venue side conventions (inverting Coinbase maker side, keeping Kraken taker side). Any trade with unknown side suppresses \texttt{trade\_flow\_usd\_60s} until it leaves the 60-second window while preserving gross \texttt{trade\_usd\_60s}.
+\item Missing targets at $t+60$ s are excluded from both scoring and \texttt{learn\_one} updates.
+\end{itemize}
+
+\subsection{Feature construction, scaling and selection}
+At each valid second, \texttt{rolling\_update} in C17 outputs 20 numeric predictors and \texttt{pipeline.py} adds 3 UTC calendar features (23 single-venue inputs). The two-venue (\texttt{both}) variant pairs Coinbase and Kraken frames by asset and second, shares the 3 calendar features once, prefixes the 20 peer inputs with \texttt{peer\_} and appends cross-venue midpoint basis (44 inputs total).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{27mm}L{13mm}Y@{}}
+\toprule
+\textbf{Feature group} & \textbf{Count} & \textbf{Definitions (receipt-time causal, computed every 1 s)}\\
+\midrule
+Base & 8 & $\log(1+D^{\mathrm{ask}})$, $\log(1+D^{\mathrm{bid}})$, depth imbalance, current and 30 s mean spread (bps), $\log(1+V_{60\mathrm{s}})$, signed $\log$ trade flow, 60 s log-return volatility (bps).\\
+Depth changes & 6 & Log-depth differences $x_t - x_{t-h}$ for $h \in \{5, 15, 60\}$ s on ask and bid sides.\\
+Dynamics & 6 & 60 s std of log ask/bid depth, $\log(1+n)$ book updates (5 s, 60 s), midpoint returns (5 s, 60 s).\\
+Calendar & 3 & $\sin(2\pi s / 86400)$, $\cos(2\pi s / 86400)$ from UTC second $s$, and weekend indicator.\\
+Cross-venue & +21 & Peer venue's 20 non-calendar features plus midpoint basis $10{,}000\ln(m_{\mathrm{local}}/m_{\mathrm{peer}})$ (44 total).\\
+\bottomrule
+\end{tabularx}
+\caption{Feature groups produced by the C17 rolling processor and Python feature pipeline.}
+\label{tab:features}
+\end{table}
+
+Online \texttt{StandardScaler} scales inputs at issue time for Huber linear regression and saves the scaled vector with the pending forecast; \texttt{ARFRegressor} consumes raw unscaled features directly. Feature selection is evaluated chronologically via \texttt{scripts/ablation.py}, gating both training and scoring on synchronized complete feature vectors across all five stages.
+
+\section{Analytical module}
+\subsection{Online forecasting pipeline and candidate models}
+Every 5 seconds, \texttt{forecaster} issues 60-second-ahead depth predictions for 16 streams (2 venues $\times$ 2 assets $\times$ 2 directions $\times$ 2 feature scopes). Each pending example is queued under its due second $t+60$. When second $t+60$ arrives, the saved forecast is scored against observed depth strictly before calling \texttt{learn\_one} on the saved issue-time features, preventing label leakage. Four models are compared:
+\begin{enumerate}\itemsep0pt
+\item \emph{Persistence}: carries current depth $D_t$ forward 60 seconds (zero-skill reference).
+\item \emph{EWMA}: updates $\hat{D}_t = 0.2 D_t + 0.8 \hat{D}_{t-1}$ on every valid one-second observation.
+\item \emph{River linear residual}: fits \texttt{LinearRegression} with Huber loss ($\epsilon = 0.2$) and $\ell_2 = 0.001$ to the log-residual $\log(1+D_{t+60}) - \log(1+\mathrm{EWMA}_t)$, mapping predictions back via $\exp(\mathrm{clip}(\log(1+\mathrm{EWMA}_t)+\hat{c}, 0, 40)) - 1$.
+\item \emph{Adaptive random forest}: River's \texttt{ARFRegressor(seed=42)} predicting USD depth directly, clipped at zero.
+\end{enumerate}
+
+\subsection{Chronological feature ablation and per-market evaluation}
+Figure~\ref{fig:ablation} and Table~\ref{tab:ablation} summarize post-warmup performance across 224 matched targets (28 issue times after 150-second warmup; 56 targets per venue and asset).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{model_ablation_and_forecasts.pdf}
+\caption{Post-warmup forecasting performance across 224 matched targets: five-stage chronological feature ablation (left) and per-market normalized MAE across all eight venue, asset and side series (right).}
+\label{fig:ablation}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}Yrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{River linear (Huber residual)}} & \multicolumn{3}{c}{\textbf{Adaptive forest (ARFRegressor)}}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Feature stage} & \textbf{MAE (USD)} & \textbf{RMSE (USD)} & \textbf{Skill (\%)} & \textbf{MAE (USD)} & \textbf{RMSE (USD)} & \textbf{Skill (\%)}\\
+\midrule
+Persistence baseline & 269,835.50 & 452,754.35 & 0.00 & 269,835.50 & 452,754.35 & 0.00\\
+EWMA baseline ($\alpha=0.2$) & 239,690.03 & 401,441.70 & +11.17 & 239,690.03 & 401,441.70 & +11.17\\
+\midrule
+Base features (8) & 235,081.59 & 387,858.69 & +12.88 & 213,001.70 & 355,310.00 & +21.06\\
++ Depth changes (14) & 233,079.87 & 384,842.48 & +13.62 & 214,701.30 & 366,603.68 & +20.43\\
++ Dynamics (20) & 232,885.90 & 381,015.81 & +13.69 & 214,202.03 & 359,281.56 & +20.62\\
++ UTC calendar (23, live single) & 236,715.24 & 386,132.62 & +12.27 & 215,308.20 & 366,633.17 & +20.21\\
++ Two-venue (44, live both) & 246,799.12 & 396,849.33 & +8.54 & 208,146.32 & 360,325.57 & +22.86\\
+\bottomrule
+\end{tabularx}
+\caption{Five-stage chronological feature ablation on the 20 December 2026 capture (224 matched post-warmup targets).}
+\label{tab:ablation}
+\end{table}
+
+EWMA lowers MAE by 11.17\% over persistence by smoothing 1-second quote flicker. River's Huber residual linear model improves steadily through the first three single-venue stages, peaking at \texttt{dynamics/linear} (\$232.9k MAE, +13.69\% skill), before higher dimensionality (44 two-venue features) adds variance to online SGD (+8.54\%). In contrast, \texttt{ARFRegressor} beats every baseline and linear stage, reaching \$208.1k MAE (+22.86\% skill, 13.2\% below EWMA) with two-venue inputs (\texttt{both/forest}) and lowest RMSE (\$355.3k) at \texttt{base/forest}.
+
+Table~\ref{tab:per-market} disaggregates normalized MAE ($\mathrm{MAE}/\overline{D}$) across all eight series. \texttt{both/forest} leads six of eight series (cutting error by 27.5--43.3\% on Coinbase BTC, Coinbase ETH buy, Kraken BTC sell and Kraken ETH buy), while linear leads Kraken BTC buy (+16.5\%) and EWMA edges Coinbase ETH sell (+0.9\%). Evaluating all 46 live issue times including cold start revealed an important operational constraint: before its first delayed labels arrive at $t+60$ s, unwarmed \texttt{ARFRegressor} emits unstable initial outputs (\$6.44M full-session MAE vs \$208.1k post-warmup), whereas EWMA-anchored linear regression remains stable from second zero (\$251.0k full-session MAE). Live deployment therefore requires warmup gating before trusting tree forecasts.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{27mm}rrrrrr@{}}
+\toprule
+\textbf{Target series} & \textbf{Mean depth} & \textbf{Persist.} & \textbf{EWMA} & \textbf{Linear} & \textbf{Forest} & \textbf{Best skill}\\
+ & \textbf{(k USD)} & \textbf{nMAE (\%)} & \textbf{nMAE (\%)} & \textbf{nMAE (\%)} & \textbf{nMAE (\%)} & \textbf{(\%)}\\
+\midrule
+Coinbase BTC buy & 1,501.6 & 10.17 & 10.20 & 10.21 & 7.37 & +27.5 (Forest)\\
+Coinbase BTC sell & 1,436.7 & 9.75 & 8.02 & 7.21 & 6.95 & +28.7 (Forest)\\
+Coinbase ETH buy & 450.5 & 16.44 & 13.55 & 13.59 & 11.12 & +32.4 (Forest)\\
+Coinbase ETH sell & 274.9 & 11.57 & 11.46 & 12.53 & 13.55 & +0.9 (EWMA)\\
+Kraken BTC buy & 3,496.3 & 22.40 & 19.58 & 18.70 & 20.24 & +16.5 (Linear)\\
+Kraken BTC sell & 3,263.3 & 17.15 & 17.21 & 17.35 & 11.75 & +31.5 (Forest)\\
+Kraken ETH buy & 984.5 & 28.93 & 18.27 & 18.48 & 16.39 & +43.3 (Forest)\\
+Kraken ETH sell & 1,202.2 & 11.00 & 10.86 & 11.60 & 9.57 & +13.0 (Forest)\\
+\bottomrule
+\end{tabularx}
+\caption{Post-warmup per-market normalized MAE (28 targets per series). Linear uses single-venue inputs; Forest uses two-venue inputs.}
+\label{tab:per-market}
+\end{table}
+
+\subsection{Downstream execution-policy replay evaluation}
+\label{sec:execution}
+To validate end-to-end analytical utility, \texttt{execution.py} walks reconstructed L2 books across four policies over the 28 post-warmup issue times: \texttt{immediate\_single} (cheapest single venue at $t$), \texttt{equal\_now} (50/50 at $t$), \texttt{equal\_delayed} (50/50 at $t+60$ s) and \texttt{forecast\_delayed} (allocated at $t+60$ s in proportion to the linear depth forecast issued at $t$). Seven isolated Kappa replays tested sizes 10, 25, 50 and 200 units, buy and sell directions, and zero fees versus \texttt{data/fees.csv} (60 vs 80 bps taker).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{execution_policy_comparison.pdf}
+\caption{Execution replay across 28 orders per run: BTC buy slippage vs execution midpoint under zero fees (left) and head-to-head savings of \texttt{forecast\_delayed} over \texttt{equal\_delayed} across size, direction and fee regimes (right).}
+\label{fig:exec}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}Yrrrrrr@{}}
+\toprule
+\textbf{Scenario (28 orders)} & \textbf{Immed.} & \textbf{Equal} & \textbf{Forecast} & \textbf{Win rate} & \textbf{Mean diff} & \textbf{Mean diff}\\
+ & \textbf{single (bps)} & \textbf{del. (bps)} & \textbf{del. (bps)} & \textbf{(\%)} & \textbf{(bps)} & \textbf{(USD)}\\
+\midrule
+Buy 10 BTC (0 bps) & 1.69 & 1.42 & 1.37 & 64.3 & +0.05 & +2.37\\
+Buy 25 BTC (0 bps) & 2.83 & 2.43 & 2.28 & 92.9 & +0.15 & +17.21\\
+Buy 50 BTC (0 bps) & 4.28 & 3.69 & 3.37 & 100.0 & +0.32 & +74.53\\
+Buy 200 BTC (0 bps) & 14.76 & 12.08 & 9.88 & 100.0 & +2.20 & +2,041.77\\
+Buy 200 ETH (0 bps) & 2.82 & 2.59 & 2.45 & 92.9 & +0.13 & +4.01\\
+\midrule
+Sell 25 BTC (0 bps) & 3.84 & 2.60 & 2.77 & 3.6 & $-0.17$ & $-19.46$\\
+Sell 25 ETH (0 bps) & 1.30 & 1.13 & 1.24 & 25.0 & $-0.11$ & $-0.40$\\
+\midrule
+Buy 25 BTC (\texttt{fees.csv}) & 64.65 & 72.45 & 75.98 & 0.0 & $-3.50$ & $-408.27$\\
+Buy 25 ETH (\texttt{fees.csv}) & 61.77 & 70.85 & 74.71 & 0.0 & $-3.83$ & $-14.76$\\
+Sell 25 BTC (\texttt{fees.csv}) & 63.99 & 72.59 & 75.98 & 0.0 & $-3.42$ & $-392.73$\\
+Sell 25 ETH (\texttt{fees.csv}) & 61.48 & 71.12 & 77.87 & 0.0 & $-6.79$ & $-25.80$\\
+\bottomrule
+\end{tabularx}
+\caption{Execution slippage vs execution midpoint and head-to-head comparison of \texttt{forecast\_delayed} against \texttt{equal\_delayed}. Positive values indicate savings from forecast-guided routing.}
+\label{tab:exec}
+\end{table}
+
+The replay experiments isolate three engineering conclusions. Under symmetric fees (0 bps), forecast-guided depth allocation beats 50/50 splits on every buy size tested, with savings scaling nonlinearly up to +2.20 bps (\$2,042/order) at 200 BTC. On zero-fee sells, depth-only allocation slightly trails 50/50 splits (0.11--0.17 bps) because it ignores Coinbase's +0.78/+1.23 bps midpoint premium. Under asymmetric entry-tier taker fees (60 vs 80 bps), the 20 bps venue fee gap outweighs order-book slippage, showing that a production router must optimize net cost (predicted depth, basis and venue fee) rather than depth alone. Limitations include the single 5.8-minute capture window (preventing multi-day calendar validation) and overlapping 5 s / 60 s forecast targets.
+
+\newpage
+\section{Project planning}
+Remaining work for the final milestone (PM4) builds on the verified Kafka, C17, ClickHouse and River foundation:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{34mm}L{24mm}Y@{}}
+\toprule
+\textbf{Work package} & \textbf{Target window} & \textbf{Scope and deliverables}\\
+\midrule
+Streamlit + Plotly dashboard & Weeks 1--2 & Live ClickHouse views of liquidity, spreads, 60 s forecasts vs outcomes, model errors and pipeline lag health.\\
+Fee- and basis-aware routing & Weeks 2--3 & Extend \texttt{execution.py} with a net-cost allocator combining predicted depth, venue fees and midpoint basis, plus warmup-gated forest routing.\\
+Multi-session evaluation & Weeks 3--4 & Run multi-hour weekday and weekend captures to evaluate UTC calendar features, drift adaptation and non-overlapping forecast blocks.\\
+Fault-injection tests & Week 4 & Automated recovery tests for WebSocket drops, trade-ID gaps, Kafka restarts and \texttt{forecaster}/\texttt{result-store} checkpoint resume.\\
+Final report and demo & Week 5 & Consolidate system documentation, live demonstration workflow and final presentation.\\
+\bottomrule
+\end{tabularx}
+\caption{Remaining engineering tasks scheduled for the final milestone (PM4).}
+\end{table}
+
+\section{Team contributions}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{31mm}L{38mm}Y@{}}
+\toprule
+\textbf{Team member} & \textbf{Primary PM3 components} & \textbf{Deliverables and activities}\\
+\midrule
+Igor Kołodziej & C17 band depth, rolling ring buffer, Kraken feed & Implemented $\pm 10$ bps exact \texttt{\_\_int128} band integration, circular rolling feature buffers and checkpoint serialization in \texttt{book.c}/\texttt{book.py}; verified C17 tests.\\
+Adam Kaniasty & Kafka topics, ClickHouse schema, Compose replay & Implemented \texttt{forecaster}, \texttt{result-store}, \texttt{analytics} table, atomic \texttt{fsync} checkpoints and analytical \texttt{replay} in \texttt{services.py}, \texttt{storage.py} and \texttt{compose.yaml}.\\
+Mateusz Iwaniuk & Feature pipeline, River models, ablation and reporting & Implemented UTC calendar and cross-venue alignment in \texttt{pipeline.py}, River residual linear and forest models in \texttt{model.py}, ablation script, live analysis, charts and PM3 report/slides.\\
+Hubert Kowalski & Execution simulator, fee integration, test suite & Implemented L2 book-walking policies in \texttt{execution.py}, integrated \texttt{fees.csv} into replay runs, authored execution/forecast tests and compiled PM3 test documentation.\\
+\bottomrule
+\end{tabularx}
+\caption{Individual team member contributions to PM3 software, experiments and documentation.}
+\end{table}
+
+All four team members reviewed live capture metrics, validated experimental findings and prepared the PM3 presentation.
+\end{document}
