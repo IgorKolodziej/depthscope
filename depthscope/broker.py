@@ -6,6 +6,7 @@ from uuid import uuid4
 
 RAW = "depthscope.raw"
 FRAMES = "depthscope.frames"
+RESULTS = "depthscope.results"
 RESYNC = "depthscope.resync"
 PROGRESS = "depthscope.progress"
 CHECKPOINTS = "depthscope.checkpoints"

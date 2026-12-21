@@ -1,9 +1,20 @@
 """Receipt-time processing shared by live ingestion and historical replay."""
 
-from .book import SCALE, Book, fixed, load_library
+import ctypes as ct
+from math import cos, sin, tau
+
+from .book import SCALE, Book, Features, Rolling, fixed, load_library
 from .feeds import ASSETS, NS, VENUES, decode
 
 FEED_TIMEOUT = 10
+CALENDAR = ("time_sin", "time_cos", "is_weekend")
+
+
+def calendar_features(second):
+    days, seconds = divmod(second, 86400)
+    phase = tau * seconds / 86400
+    # Unix day zero was Thursday.
+    return dict(time_sin=sin(phase), time_cos=cos(phase), is_weekend=int((days + 3) % 7 >= 5))
 
 
 class Market:
@@ -17,6 +28,7 @@ class Market:
         self.last_seen = None
         self.last_trade = None
         self.expected_trade = None
+        self.rolling = Rolling()
 
     def apply(self, second, kind, data):
         if kind == "instrument":
@@ -31,12 +43,17 @@ class Market:
             return
         self.last_seen = second
         if kind == "book":
-            self.book.apply(*data)
+            snapshot, changes, checksum = data
+            self.book.apply(snapshot, changes, checksum)
+            if not snapshot and self.book.ready:
+                self.rolling.updates += len(changes)
             if self.book.ready and self.book.status != "valid":
                 raise ValueError("locked, crossed or one-sided book")
         elif kind in ("match", "last_match"):
-            trade_id = data
+            trade_id, usd, taker_sign = data
             if self.last_trade is None or trade_id > self.last_trade:
+                if kind == "match":
+                    self.book.library.rolling_trade(ct.byref(self.rolling), float(usd), taker_sign)
                 self.last_trade = trade_id
         elif kind == "heartbeat" and data is not None:
             if self.last_trade is not None and data > self.last_trade and self.expected_trade is None:
@@ -51,18 +68,27 @@ class Market:
                 self.expected_trade = None
             elif second - since >= 3:
                 self.reset("trade_gap")
-        usable = self.book.valid()
+        metrics = self.book.metrics()
         status = self.book.status
         if self.instrument and self.instrument[0] != "online":
-            usable = False
+            metrics = None
             status = f"market_{self.instrument[0]}"
-        frame = dict(status=status, bids=[], asks=[], price_increment=None, quantity_increment=None)
+        frame = dict(status=status, mid=None, spread=None, buy_usd=None, sell_usd=None,
+                     features={}, bids=[], asks=[], price_increment=None, quantity_increment=None)
         if self.instrument:
             frame.update(price_increment=self.instrument[1] / SCALE,
                          quantity_increment=self.instrument[2] / SCALE)
-        if usable:
+        if metrics:
+            frame.update(mid=metrics.mid, spread=metrics.spread,
+                         buy_usd=metrics.buy_usd if metrics.buy_covered else None,
+                         sell_usd=metrics.sell_usd if metrics.sell_covered else None)
             frame["asks"] = self.book.levels(False)
             frame["bids"] = self.book.levels(True)
+        features = Features()
+        if self.book.library.rolling_update(ct.byref(self.rolling), ct.byref(metrics) if metrics else None,
+                                           ct.byref(features)):
+            frame["features"] = features.as_dict()
+            frame["features"].update(calendar_features(second))
         return frame
 
 
@@ -115,17 +141,19 @@ class Processor:
     def checkpoint(self):
         markets = []
         for (venue, asset), market in self.markets.items():
-            state = {name: value for name, value in vars(market).items() if name != "book"}
+            state = {name: value for name, value in vars(market).items() if name not in ("book", "rolling")}
+            state["rolling"] = market.rolling.checkpoint()
             markets.append(dict(venue=venue, asset=asset, book=market.book.checkpoint(), state=state))
-        return dict(version=3, receipt_ns=self.receipt_ns, second=self.second, markets=markets)
+        return dict(version=6, receipt_ns=self.receipt_ns, second=self.second, markets=markets)
 
     def restore(self, checkpoint):
-        if checkpoint["version"] not in (1, 2, 3):
+        if checkpoint["version"] not in (1, 2, 3, 4, 5, 6):
             raise ValueError("unsupported checkpoint version")
         for row in checkpoint["markets"]:
             market = self.markets[(row["venue"], row["asset"])]
             market.book.restore(row["book"])
             state = dict(row["state"])
+            market.rolling = Rolling.restore(state["rolling"]) if checkpoint["version"] >= 4 else Rolling()
             for field in ("last_seen", "last_trade", "expected_trade", "instrument"):
                 if field in state:
                     setattr(market, field, state[field])

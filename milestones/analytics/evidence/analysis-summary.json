@@ -1,0 +1,2118 @@
+{
+  "parity_observations": {
+    "pairs": 1384,
+    "identical": 1384
+  },
+  "parity_metrics": {
+    "pairs": 1384,
+    "identical": 1384
+  },
+  "parity_outcomes_live_vs_replay": {
+    "pairs": 448,
+    "identical": 448
+  },
+  "microstructure": {
+    "coinbase_BTC": {
+      "n_valid": 348,
+      "n_features": 289,
+      "mid_mean": 46336.53,
+      "mid_min": 46267.14,
+      "mid_max": 46393.86,
+      "spread_usd_mean": 0.0254,
+      "spread_bps_mean": 0.0055,
+      "spread_bps_median": 0.0022,
+      "spread_bps_p95": 0.0022,
+      "buy_usd_mean": 1471089.0,
+      "buy_usd_median": 1479134.5,
+      "buy_usd_std": 129760.1,
+      "buy_usd_min": 1077143.4,
+      "buy_usd_max": 1734044.3,
+      "sell_usd_mean": 1458034.0,
+      "sell_usd_median": 1463614.2,
+      "sell_usd_std": 128472.4,
+      "sell_usd_min": 870470.6,
+      "sell_usd_max": 1825828.5,
+      "imbalance_mean": 0.0108,
+      "trade_usd_60s_mean": 11.6,
+      "trade_flow_usd_60s_mean": -1.8,
+      "volatility_60s_bps_mean": 0.7789,
+      "book_updates_60s_mean": 9.8
+    },
+    "coinbase_ETH": {
+      "n_valid": 348,
+      "n_features": 289,
+      "mid_mean": 1530.9,
+      "mid_min": 1528.83,
+      "mid_max": 1532.95,
+      "spread_usd_mean": 0.0845,
+      "spread_bps_mean": 0.5517,
+      "spread_bps_median": 0.4576,
+      "spread_bps_p95": 1.3075,
+      "buy_usd_mean": 444936.3,
+      "buy_usd_median": 447442.4,
+      "buy_usd_std": 61281.1,
+      "buy_usd_min": 267898.7,
+      "buy_usd_max": 635267.6,
+      "sell_usd_mean": 252868.9,
+      "sell_usd_median": 242915.4,
+      "sell_usd_std": 37450.9,
+      "sell_usd_min": 152141.0,
+      "sell_usd_max": 376304.9,
+      "imbalance_mean": 0.2695,
+      "trade_usd_60s_mean": 11.6,
+      "trade_flow_usd_60s_mean": -3.1,
+      "volatility_60s_bps_mean": 0.9392,
+      "book_updates_60s_mean": 9.7
+    },
+    "kraken_BTC": {
+      "n_valid": 348,
+      "n_features": 289,
+      "mid_mean": 46332.93,
+      "mid_min": 46262.65,
+      "mid_max": 46390.75,
+      "spread_usd_mean": 0.129,
+      "spread_bps_mean": 0.0279,
+      "spread_bps_median": 0.0216,
+      "spread_bps_p95": 0.0216,
+      "buy_usd_mean": 3380115.7,
+      "buy_usd_median": 3577557.2,
+      "buy_usd_std": 677888.2,
+      "buy_usd_min": 1623564.4,
+      "buy_usd_max": 4858925.3,
+      "sell_usd_mean": 2996942.1,
+      "sell_usd_median": 3194555.5,
+      "sell_usd_std": 730095.4,
+      "sell_usd_min": 1257489.1,
+      "sell_usd_max": 4266756.8,
+      "imbalance_mean": 0.0501,
+      "trade_usd_60s_mean": 10.9,
+      "trade_flow_usd_60s_mean": -2.7,
+      "volatility_60s_bps_mean": 0.7656,
+      "book_updates_60s_mean": 9.8
+    },
+    "kraken_ETH": {
+      "n_valid": 348,
+      "n_features": 289,
+      "mid_mean": 1530.71,
+      "mid_min": 1529.01,
+      "mid_max": 1532.6,
+      "spread_usd_mean": 0.0638,
+      "spread_bps_mean": 0.4167,
+      "spread_bps_median": 0.0654,
+      "spread_bps_p95": 1.6994,
+      "buy_usd_mean": 987764.6,
+      "buy_usd_median": 1047802.8,
+      "buy_usd_std": 192186.5,
+      "buy_usd_min": 237141.6,
+      "buy_usd_max": 1451206.7,
+      "sell_usd_mean": 1195189.6,
+      "sell_usd_median": 1209047.4,
+      "sell_usd_std": 135500.7,
+      "sell_usd_min": 577418.8,
+      "sell_usd_max": 1570242.9,
+      "imbalance_mean": -0.0945,
+      "trade_usd_60s_mean": 9.9,
+      "trade_flow_usd_60s_mean": -0.6,
+      "volatility_60s_bps_mean": 0.8617,
+      "book_updates_60s_mean": 9.5
+    }
+  },
+  "cross_venue_basis_bps": {
+    "BTC": {
+      "n": 348,
+      "mean_bps": 0.7754,
+      "median_bps": 0.7828,
+      "std_bps": 0.8431,
+      "min_bps": -1.1326,
+      "max_bps": 2.5948
+    },
+    "ETH": {
+      "n": 348,
+      "mean_bps": 1.226,
+      "median_bps": 1.1921,
+      "std_bps": 0.6354,
+      "min_bps": -1.1446,
+      "max_bps": 3.5624
+    }
+  },
+  "live_forecasts_all": {
+    "ALL__both": {
+      "n": 368,
+      "mean_actual_usd": 1546492.4,
+      "ewma": {
+        "mae_usd": 252580.02,
+        "rmse_usd": 442052.79,
+        "mae_skill_pct": 12.87,
+        "nmae_pct": 16.33
+      },
+      "forest": {
+        "mae_usd": 6435001.83,
+        "rmse_usd": 49054690.22,
+        "mae_skill_pct": -2119.71,
+        "nmae_pct": 416.1
+      },
+      "linear": {
+        "mae_usd": 256464.31,
+        "rmse_usd": 438727.78,
+        "mae_skill_pct": 11.53,
+        "nmae_pct": 16.58
+      },
+      "persistence": {
+        "mae_usd": 289903.07,
+        "rmse_usd": 509924.71,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 18.75
+      }
+    },
+    "ALL__single": {
+      "n": 368,
+      "mean_actual_usd": 1546492.4,
+      "ewma": {
+        "mae_usd": 252580.02,
+        "rmse_usd": 442052.79,
+        "mae_skill_pct": 12.87,
+        "nmae_pct": 16.33
+      },
+      "forest": {
+        "mae_usd": 2979967.79,
+        "rmse_usd": 20147395.53,
+        "mae_skill_pct": -927.92,
+        "nmae_pct": 192.69
+      },
+      "linear": {
+        "mae_usd": 250991.98,
+        "rmse_usd": 434862.19,
+        "mae_skill_pct": 13.42,
+        "nmae_pct": 16.23
+      },
+      "persistence": {
+        "mae_usd": 289903.07,
+        "rmse_usd": 509924.71,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 18.75
+      }
+    },
+    "coinbase_BTC_buy__both": {
+      "n": 46,
+      "mean_actual_usd": 1498015.8,
+      "ewma": {
+        "mae_usd": 139545.46,
+        "rmse_usd": 170500.98,
+        "mae_skill_pct": 9.89,
+        "nmae_pct": 9.32
+      },
+      "forest": {
+        "mae_usd": 6160636.75,
+        "rmse_usd": 38653625.87,
+        "mae_skill_pct": -3878.22,
+        "nmae_pct": 411.25
+      },
+      "linear": {
+        "mae_usd": 142041.47,
+        "rmse_usd": 178325.38,
+        "mae_skill_pct": 8.28,
+        "nmae_pct": 9.48
+      },
+      "persistence": {
+        "mae_usd": 154859.26,
+        "rmse_usd": 188163.08,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 10.34
+      }
+    },
+    "coinbase_BTC_buy__single": {
+      "n": 46,
+      "mean_actual_usd": 1498015.8,
+      "ewma": {
+        "mae_usd": 139545.46,
+        "rmse_usd": 170500.98,
+        "mae_skill_pct": 9.89,
+        "nmae_pct": 9.32
+      },
+      "forest": {
+        "mae_usd": 2856088.14,
+        "rmse_usd": 16269202.15,
+        "mae_skill_pct": -1744.31,
+        "nmae_pct": 190.66
+      },
+      "linear": {
+        "mae_usd": 140086.67,
+        "rmse_usd": 173623.09,
+        "mae_skill_pct": 9.54,
+        "nmae_pct": 9.35
+      },
+      "persistence": {
+        "mae_usd": 154859.26,
+        "rmse_usd": 188163.08,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 10.34
+      }
+    },
+    "coinbase_BTC_sell__both": {
+      "n": 46,
+      "mean_actual_usd": 1461807.3,
+      "ewma": {
+        "mae_usd": 115624.55,
+        "rmse_usd": 159433.9,
+        "mae_skill_pct": 12.63,
+        "nmae_pct": 7.91
+      },
+      "forest": {
+        "mae_usd": 5869780.97,
+        "rmse_usd": 36693539.87,
+        "mae_skill_pct": -4335.4,
+        "nmae_pct": 401.54
+      },
+      "linear": {
+        "mae_usd": 110539.17,
+        "rmse_usd": 152262.98,
+        "mae_skill_pct": 16.47,
+        "nmae_pct": 7.56
+      },
+      "persistence": {
+        "mae_usd": 132339.42,
+        "rmse_usd": 176947.56,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 9.05
+      }
+    },
+    "coinbase_BTC_sell__single": {
+      "n": 46,
+      "mean_actual_usd": 1461807.3,
+      "ewma": {
+        "mae_usd": 115624.55,
+        "rmse_usd": 159433.9,
+        "mae_skill_pct": 12.63,
+        "nmae_pct": 7.91
+      },
+      "forest": {
+        "mae_usd": 2733987.92,
+        "rmse_usd": 15437068.97,
+        "mae_skill_pct": -1965.89,
+        "nmae_pct": 187.03
+      },
+      "linear": {
+        "mae_usd": 107929.32,
+        "rmse_usd": 145792.74,
+        "mae_skill_pct": 18.45,
+        "nmae_pct": 7.38
+      },
+      "persistence": {
+        "mae_usd": 132339.42,
+        "rmse_usd": 176947.56,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 9.05
+      }
+    },
+    "coinbase_ETH_buy__both": {
+      "n": 46,
+      "mean_actual_usd": 455028.1,
+      "ewma": {
+        "mae_usd": 60171.11,
+        "rmse_usd": 77089.19,
+        "mae_skill_pct": 23.41,
+        "nmae_pct": 13.22
+      },
+      "forest": {
+        "mae_usd": 1769067.72,
+        "rmse_usd": 10931736.51,
+        "mae_skill_pct": -2151.92,
+        "nmae_pct": 388.78
+      },
+      "linear": {
+        "mae_usd": 59987.77,
+        "rmse_usd": 76895.87,
+        "mae_skill_pct": 23.64,
+        "nmae_pct": 13.18
+      },
+      "persistence": {
+        "mae_usd": 78558.21,
+        "rmse_usd": 96813.72,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 17.26
+      }
+    },
+    "coinbase_ETH_buy__single": {
+      "n": 46,
+      "mean_actual_usd": 455028.1,
+      "ewma": {
+        "mae_usd": 60171.11,
+        "rmse_usd": 77089.19,
+        "mae_skill_pct": 23.41,
+        "nmae_pct": 13.22
+      },
+      "forest": {
+        "mae_usd": 827049.09,
+        "rmse_usd": 4542103.25,
+        "mae_skill_pct": -952.79,
+        "nmae_pct": 181.76
+      },
+      "linear": {
+        "mae_usd": 60170.34,
+        "rmse_usd": 76983.72,
+        "mae_skill_pct": 23.41,
+        "nmae_pct": 13.22
+      },
+      "persistence": {
+        "mae_usd": 78558.21,
+        "rmse_usd": 96813.72,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 17.26
+      }
+    },
+    "coinbase_ETH_sell__both": {
+      "n": 46,
+      "mean_actual_usd": 262554.7,
+      "ewma": {
+        "mae_usd": 30412.6,
+        "rmse_usd": 40390.79,
+        "mae_skill_pct": 7.1,
+        "nmae_pct": 11.58
+      },
+      "forest": {
+        "mae_usd": 984967.07,
+        "rmse_usd": 6083311.4,
+        "mae_skill_pct": -2908.85,
+        "nmae_pct": 375.15
+      },
+      "linear": {
+        "mae_usd": 33762.71,
+        "rmse_usd": 43437.28,
+        "mae_skill_pct": -3.14,
+        "nmae_pct": 12.86
+      },
+      "persistence": {
+        "mae_usd": 32735.63,
+        "rmse_usd": 45412.83,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 12.47
+      }
+    },
+    "coinbase_ETH_sell__single": {
+      "n": 46,
+      "mean_actual_usd": 262554.7,
+      "ewma": {
+        "mae_usd": 30412.6,
+        "rmse_usd": 40390.79,
+        "mae_skill_pct": 7.1,
+        "nmae_pct": 11.58
+      },
+      "forest": {
+        "mae_usd": 460146.25,
+        "rmse_usd": 2528207.17,
+        "mae_skill_pct": -1305.64,
+        "nmae_pct": 175.26
+      },
+      "linear": {
+        "mae_usd": 32308.07,
+        "rmse_usd": 42510.5,
+        "mae_skill_pct": 1.31,
+        "nmae_pct": 12.31
+      },
+      "persistence": {
+        "mae_usd": 32735.63,
+        "rmse_usd": 45412.83,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 12.47
+      }
+    },
+    "kraken_BTC_buy__both": {
+      "n": 46,
+      "mean_actual_usd": 3347451.8,
+      "ewma": {
+        "mae_usd": 696781.52,
+        "rmse_usd": 821309.45,
+        "mae_skill_pct": 16.21,
+        "nmae_pct": 20.82
+      },
+      "forest": {
+        "mae_usd": 11831039.14,
+        "rmse_usd": 71313301.76,
+        "mae_skill_pct": -1322.66,
+        "nmae_pct": 353.43
+      },
+      "linear": {
+        "mae_usd": 675796.44,
+        "rmse_usd": 783071.99,
+        "mae_skill_pct": 18.74,
+        "nmae_pct": 20.19
+      },
+      "persistence": {
+        "mae_usd": 831615.53,
+        "rmse_usd": 998879.46,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 24.84
+      }
+    },
+    "kraken_BTC_buy__single": {
+      "n": 46,
+      "mean_actual_usd": 3347451.8,
+      "ewma": {
+        "mae_usd": 696781.52,
+        "rmse_usd": 821309.45,
+        "mae_skill_pct": 16.21,
+        "nmae_pct": 20.82
+      },
+      "forest": {
+        "mae_usd": 5602405.04,
+        "rmse_usd": 29124072.85,
+        "mae_skill_pct": -573.68,
+        "nmae_pct": 167.36
+      },
+      "linear": {
+        "mae_usd": 675712.5,
+        "rmse_usd": 779297.43,
+        "mae_skill_pct": 18.75,
+        "nmae_pct": 20.19
+      },
+      "persistence": {
+        "mae_usd": 831615.53,
+        "rmse_usd": 998879.46,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 24.84
+      }
+    },
+    "kraken_BTC_sell__both": {
+      "n": 46,
+      "mean_actual_usd": 3146241.4,
+      "ewma": {
+        "mae_usd": 697217.06,
+        "rmse_usd": 870328.07,
+        "mae_skill_pct": 3.44,
+        "nmae_pct": 22.16
+      },
+      "forest": {
+        "mae_usd": 15465645.02,
+        "rmse_usd": 97156488.01,
+        "mae_skill_pct": -2041.87,
+        "nmae_pct": 491.56
+      },
+      "linear": {
+        "mae_usd": 741579.59,
+        "rmse_usd": 889912.47,
+        "mae_skill_pct": -2.7,
+        "nmae_pct": 23.57
+      },
+      "persistence": {
+        "mae_usd": 722063.45,
+        "rmse_usd": 946603.46,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 22.95
+      }
+    },
+    "kraken_BTC_sell__single": {
+      "n": 46,
+      "mean_actual_usd": 3146241.4,
+      "ewma": {
+        "mae_usd": 697217.06,
+        "rmse_usd": 870328.07,
+        "mae_skill_pct": 3.44,
+        "nmae_pct": 22.16
+      },
+      "forest": {
+        "mae_usd": 7030310.3,
+        "rmse_usd": 39681661.24,
+        "mae_skill_pct": -873.64,
+        "nmae_pct": 223.45
+      },
+      "linear": {
+        "mae_usd": 704477.55,
+        "rmse_usd": 880079.03,
+        "mae_skill_pct": 2.44,
+        "nmae_pct": 22.39
+      },
+      "persistence": {
+        "mae_usd": 722063.45,
+        "rmse_usd": 946603.46,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 22.95
+      }
+    },
+    "kraken_ETH_buy__both": {
+      "n": 46,
+      "mean_actual_usd": 997840.7,
+      "ewma": {
+        "mae_usd": 162573.43,
+        "rmse_usd": 213352.72,
+        "mae_skill_pct": 30.29,
+        "nmae_pct": 16.29
+      },
+      "forest": {
+        "mae_usd": 4288549.01,
+        "rmse_usd": 26553153.83,
+        "mae_skill_pct": -1738.88,
+        "nmae_pct": 429.78
+      },
+      "linear": {
+        "mae_usd": 164093.54,
+        "rmse_usd": 213465.95,
+        "mae_skill_pct": 29.64,
+        "nmae_pct": 16.44
+      },
+      "persistence": {
+        "mae_usd": 233215.51,
+        "rmse_usd": 284682.48,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 23.37
+      }
+    },
+    "kraken_ETH_buy__single": {
+      "n": 46,
+      "mean_actual_usd": 997840.7,
+      "ewma": {
+        "mae_usd": 162573.43,
+        "rmse_usd": 213352.72,
+        "mae_skill_pct": 30.29,
+        "nmae_pct": 16.29
+      },
+      "forest": {
+        "mae_usd": 1993278.83,
+        "rmse_usd": 10970170.4,
+        "mae_skill_pct": -754.69,
+        "nmae_pct": 199.76
+      },
+      "linear": {
+        "mae_usd": 164359.37,
+        "rmse_usd": 215531.82,
+        "mae_skill_pct": 29.52,
+        "nmae_pct": 16.47
+      },
+      "persistence": {
+        "mae_usd": 233215.51,
+        "rmse_usd": 284682.48,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 23.37
+      }
+    },
+    "kraken_ETH_sell__both": {
+      "n": 46,
+      "mean_actual_usd": 1202999.3,
+      "ewma": {
+        "mae_usd": 118314.47,
+        "rmse_usd": 153889.28,
+        "mae_skill_pct": 11.6,
+        "nmae_pct": 9.83
+      },
+      "forest": {
+        "mae_usd": 5110328.97,
+        "rmse_usd": 31997385.93,
+        "mae_skill_pct": -3718.31,
+        "nmae_pct": 424.8
+      },
+      "linear": {
+        "mae_usd": 123913.83,
+        "rmse_usd": 162354.87,
+        "mae_skill_pct": 7.41,
+        "nmae_pct": 10.3
+      },
+      "persistence": {
+        "mae_usd": 133837.52,
+        "rmse_usd": 164840.0,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 11.13
+      }
+    },
+    "kraken_ETH_sell__single": {
+      "n": 46,
+      "mean_actual_usd": 1202999.3,
+      "ewma": {
+        "mae_usd": 118314.47,
+        "rmse_usd": 153889.28,
+        "mae_skill_pct": 11.6,
+        "nmae_pct": 9.83
+      },
+      "forest": {
+        "mae_usd": 2336476.76,
+        "rmse_usd": 13196109.51,
+        "mae_skill_pct": -1645.76,
+        "nmae_pct": 194.22
+      },
+      "linear": {
+        "mae_usd": 122892.0,
+        "rmse_usd": 159402.9,
+        "mae_skill_pct": 8.18,
+        "nmae_pct": 10.22
+      },
+      "persistence": {
+        "mae_usd": 133837.52,
+        "rmse_usd": 164840.0,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 11.13
+      }
+    }
+  },
+  "live_forecasts_post_warmup": {
+    "ALL__both": {
+      "n": 224,
+      "mean_actual_usd": 1576241.9,
+      "ewma": {
+        "mae_usd": 239690.03,
+        "rmse_usd": 401441.7,
+        "mae_skill_pct": 11.17,
+        "nmae_pct": 15.21
+      },
+      "forest": {
+        "mae_usd": 208146.32,
+        "rmse_usd": 360325.57,
+        "mae_skill_pct": 22.86,
+        "nmae_pct": 13.21
+      },
+      "linear": {
+        "mae_usd": 246799.12,
+        "rmse_usd": 396849.33,
+        "mae_skill_pct": 8.54,
+        "nmae_pct": 15.66
+      },
+      "persistence": {
+        "mae_usd": 269835.5,
+        "rmse_usd": 452754.35,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 17.12
+      }
+    },
+    "ALL__single": {
+      "n": 224,
+      "mean_actual_usd": 1576241.9,
+      "ewma": {
+        "mae_usd": 239690.03,
+        "rmse_usd": 401441.7,
+        "mae_skill_pct": 11.17,
+        "nmae_pct": 15.21
+      },
+      "forest": {
+        "mae_usd": 215308.2,
+        "rmse_usd": 366633.17,
+        "mae_skill_pct": 20.21,
+        "nmae_pct": 13.66
+      },
+      "linear": {
+        "mae_usd": 236715.24,
+        "rmse_usd": 386132.62,
+        "mae_skill_pct": 12.27,
+        "nmae_pct": 15.02
+      },
+      "persistence": {
+        "mae_usd": 269835.5,
+        "rmse_usd": 452754.35,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 17.12
+      }
+    },
+    "coinbase_BTC_buy__both": {
+      "n": 28,
+      "mean_actual_usd": 1501550.2,
+      "ewma": {
+        "mae_usd": 153210.69,
+        "rmse_usd": 187556.48,
+        "mae_skill_pct": -0.32,
+        "nmae_pct": 10.2
+      },
+      "forest": {
+        "mae_usd": 110691.29,
+        "rmse_usd": 145443.94,
+        "mae_skill_pct": 27.52,
+        "nmae_pct": 7.37
+      },
+      "linear": {
+        "mae_usd": 156923.82,
+        "rmse_usd": 199206.19,
+        "mae_skill_pct": -2.76,
+        "nmae_pct": 10.45
+      },
+      "persistence": {
+        "mae_usd": 152715.38,
+        "rmse_usd": 193966.27,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 10.17
+      }
+    },
+    "coinbase_BTC_buy__single": {
+      "n": 28,
+      "mean_actual_usd": 1501550.2,
+      "ewma": {
+        "mae_usd": 153210.69,
+        "rmse_usd": 187556.48,
+        "mae_skill_pct": -0.32,
+        "nmae_pct": 10.2
+      },
+      "forest": {
+        "mae_usd": 106326.48,
+        "rmse_usd": 140911.15,
+        "mae_skill_pct": 30.38,
+        "nmae_pct": 7.08
+      },
+      "linear": {
+        "mae_usd": 153345.38,
+        "rmse_usd": 191922.0,
+        "mae_skill_pct": -0.41,
+        "nmae_pct": 10.21
+      },
+      "persistence": {
+        "mae_usd": 152715.38,
+        "rmse_usd": 193966.27,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 10.17
+      }
+    },
+    "coinbase_BTC_sell__both": {
+      "n": 28,
+      "mean_actual_usd": 1436724.7,
+      "ewma": {
+        "mae_usd": 115266.43,
+        "rmse_usd": 171767.09,
+        "mae_skill_pct": 17.75,
+        "nmae_pct": 8.02
+      },
+      "forest": {
+        "mae_usd": 99889.99,
+        "rmse_usd": 134639.99,
+        "mae_skill_pct": 28.72,
+        "nmae_pct": 6.95
+      },
+      "linear": {
+        "mae_usd": 108989.58,
+        "rmse_usd": 163775.81,
+        "mae_skill_pct": 22.23,
+        "nmae_pct": 7.59
+      },
+      "persistence": {
+        "mae_usd": 140145.78,
+        "rmse_usd": 188418.06,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 9.75
+      }
+    },
+    "coinbase_BTC_sell__single": {
+      "n": 28,
+      "mean_actual_usd": 1436724.7,
+      "ewma": {
+        "mae_usd": 115266.43,
+        "rmse_usd": 171767.09,
+        "mae_skill_pct": 17.75,
+        "nmae_pct": 8.02
+      },
+      "forest": {
+        "mae_usd": 100827.07,
+        "rmse_usd": 134876.51,
+        "mae_skill_pct": 28.06,
+        "nmae_pct": 7.02
+      },
+      "linear": {
+        "mae_usd": 103600.54,
+        "rmse_usd": 152615.31,
+        "mae_skill_pct": 26.08,
+        "nmae_pct": 7.21
+      },
+      "persistence": {
+        "mae_usd": 140145.78,
+        "rmse_usd": 188418.06,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 9.75
+      }
+    },
+    "coinbase_ETH_buy__both": {
+      "n": 28,
+      "mean_actual_usd": 450546.3,
+      "ewma": {
+        "mae_usd": 61068.45,
+        "rmse_usd": 73375.5,
+        "mae_skill_pct": 17.54,
+        "nmae_pct": 13.55
+      },
+      "forest": {
+        "mae_usd": 50081.4,
+        "rmse_usd": 64622.51,
+        "mae_skill_pct": 32.37,
+        "nmae_pct": 11.12
+      },
+      "linear": {
+        "mae_usd": 59693.64,
+        "rmse_usd": 71223.51,
+        "mae_skill_pct": 19.39,
+        "nmae_pct": 13.25
+      },
+      "persistence": {
+        "mae_usd": 74054.14,
+        "rmse_usd": 86346.36,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 16.44
+      }
+    },
+    "coinbase_ETH_buy__single": {
+      "n": 28,
+      "mean_actual_usd": 450546.3,
+      "ewma": {
+        "mae_usd": 61068.45,
+        "rmse_usd": 73375.5,
+        "mae_skill_pct": 17.54,
+        "nmae_pct": 13.55
+      },
+      "forest": {
+        "mae_usd": 50760.1,
+        "rmse_usd": 64033.15,
+        "mae_skill_pct": 31.46,
+        "nmae_pct": 11.27
+      },
+      "linear": {
+        "mae_usd": 61247.51,
+        "rmse_usd": 73158.19,
+        "mae_skill_pct": 17.29,
+        "nmae_pct": 13.59
+      },
+      "persistence": {
+        "mae_usd": 74054.14,
+        "rmse_usd": 86346.36,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 16.44
+      }
+    },
+    "coinbase_ETH_sell__both": {
+      "n": 28,
+      "mean_actual_usd": 274859.1,
+      "ewma": {
+        "mae_usd": 31497.8,
+        "rmse_usd": 41918.35,
+        "mae_skill_pct": 0.92,
+        "nmae_pct": 11.46
+      },
+      "forest": {
+        "mae_usd": 37241.12,
+        "rmse_usd": 47049.38,
+        "mae_skill_pct": -17.14,
+        "nmae_pct": 13.55
+      },
+      "linear": {
+        "mae_usd": 36699.49,
+        "rmse_usd": 46562.31,
+        "mae_skill_pct": -15.44,
+        "nmae_pct": 13.35
+      },
+      "persistence": {
+        "mae_usd": 31791.83,
+        "rmse_usd": 45308.01,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 11.57
+      }
+    },
+    "coinbase_ETH_sell__single": {
+      "n": 28,
+      "mean_actual_usd": 274859.1,
+      "ewma": {
+        "mae_usd": 31497.8,
+        "rmse_usd": 41918.35,
+        "mae_skill_pct": 0.92,
+        "nmae_pct": 11.46
+      },
+      "forest": {
+        "mae_usd": 36366.16,
+        "rmse_usd": 46046.13,
+        "mae_skill_pct": -14.39,
+        "nmae_pct": 13.23
+      },
+      "linear": {
+        "mae_usd": 34429.22,
+        "rmse_usd": 45129.73,
+        "mae_skill_pct": -8.3,
+        "nmae_pct": 12.53
+      },
+      "persistence": {
+        "mae_usd": 31791.83,
+        "rmse_usd": 45308.01,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 11.57
+      }
+    },
+    "kraken_BTC_buy__both": {
+      "n": 28,
+      "mean_actual_usd": 3496283.0,
+      "ewma": {
+        "mae_usd": 684413.63,
+        "rmse_usd": 826842.64,
+        "mae_skill_pct": 12.61,
+        "nmae_pct": 19.58
+      },
+      "forest": {
+        "mae_usd": 707520.68,
+        "rmse_usd": 819326.79,
+        "mae_skill_pct": 9.66,
+        "nmae_pct": 20.24
+      },
+      "linear": {
+        "mae_usd": 663666.11,
+        "rmse_usd": 771696.92,
+        "mae_skill_pct": 15.26,
+        "nmae_pct": 18.98
+      },
+      "persistence": {
+        "mae_usd": 783140.27,
+        "rmse_usd": 969033.45,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 22.4
+      }
+    },
+    "kraken_BTC_buy__single": {
+      "n": 28,
+      "mean_actual_usd": 3496283.0,
+      "ewma": {
+        "mae_usd": 684413.63,
+        "rmse_usd": 826842.64,
+        "mae_skill_pct": 12.61,
+        "nmae_pct": 19.58
+      },
+      "forest": {
+        "mae_usd": 700512.18,
+        "rmse_usd": 821315.06,
+        "mae_skill_pct": 10.55,
+        "nmae_pct": 20.04
+      },
+      "linear": {
+        "mae_usd": 653702.77,
+        "rmse_usd": 757544.35,
+        "mae_skill_pct": 16.53,
+        "nmae_pct": 18.7
+      },
+      "persistence": {
+        "mae_usd": 783140.27,
+        "rmse_usd": 969033.45,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 22.4
+      }
+    },
+    "kraken_BTC_sell__both": {
+      "n": 28,
+      "mean_actual_usd": 3263290.1,
+      "ewma": {
+        "mae_usd": 561644.95,
+        "rmse_usd": 671081.13,
+        "mae_skill_pct": -0.34,
+        "nmae_pct": 17.21
+      },
+      "forest": {
+        "mae_usd": 383330.33,
+        "rmse_usd": 506157.55,
+        "mae_skill_pct": 31.52,
+        "nmae_pct": 11.75
+      },
+      "linear": {
+        "mae_usd": 625809.26,
+        "rmse_usd": 709912.97,
+        "mae_skill_pct": -11.8,
+        "nmae_pct": 19.18
+      },
+      "persistence": {
+        "mae_usd": 559741.51,
+        "rmse_usd": 693563.59,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 17.15
+      }
+    },
+    "kraken_BTC_sell__single": {
+      "n": 28,
+      "mean_actual_usd": 3263290.1,
+      "ewma": {
+        "mae_usd": 561644.95,
+        "rmse_usd": 671081.13,
+        "mae_skill_pct": -0.34,
+        "nmae_pct": 17.21
+      },
+      "forest": {
+        "mae_usd": 447660.6,
+        "rmse_usd": 538568.22,
+        "mae_skill_pct": 20.02,
+        "nmae_pct": 13.72
+      },
+      "linear": {
+        "mae_usd": 566065.73,
+        "rmse_usd": 681264.13,
+        "mae_skill_pct": -1.13,
+        "nmae_pct": 17.35
+      },
+      "persistence": {
+        "mae_usd": 559741.51,
+        "rmse_usd": 693563.59,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 17.15
+      }
+    },
+    "kraken_ETH_buy__both": {
+      "n": 28,
+      "mean_actual_usd": 984500.5,
+      "ewma": {
+        "mae_usd": 179913.33,
+        "rmse_usd": 237151.99,
+        "mae_skill_pct": 36.83,
+        "nmae_pct": 18.27
+      },
+      "forest": {
+        "mae_usd": 161375.44,
+        "rmse_usd": 203486.67,
+        "mae_skill_pct": 43.34,
+        "nmae_pct": 16.39
+      },
+      "linear": {
+        "mae_usd": 182650.77,
+        "rmse_usd": 234690.42,
+        "mae_skill_pct": 35.87,
+        "nmae_pct": 18.55
+      },
+      "persistence": {
+        "mae_usd": 284810.45,
+        "rmse_usd": 330957.78,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 28.93
+      }
+    },
+    "kraken_ETH_buy__single": {
+      "n": 28,
+      "mean_actual_usd": 984500.5,
+      "ewma": {
+        "mae_usd": 179913.33,
+        "rmse_usd": 237151.99,
+        "mae_skill_pct": 36.83,
+        "nmae_pct": 18.27
+      },
+      "forest": {
+        "mae_usd": 165729.19,
+        "rmse_usd": 209269.02,
+        "mae_skill_pct": 41.81,
+        "nmae_pct": 16.83
+      },
+      "linear": {
+        "mae_usd": 181890.76,
+        "rmse_usd": 239025.77,
+        "mae_skill_pct": 36.14,
+        "nmae_pct": 18.48
+      },
+      "persistence": {
+        "mae_usd": 284810.45,
+        "rmse_usd": 330957.78,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 28.93
+      }
+    },
+    "kraken_ETH_sell__both": {
+      "n": 28,
+      "mean_actual_usd": 1202181.3,
+      "ewma": {
+        "mae_usd": 130504.96,
+        "rmse_usd": 164807.05,
+        "mae_skill_pct": 1.35,
+        "nmae_pct": 10.86
+      },
+      "forest": {
+        "mae_usd": 115040.28,
+        "rmse_usd": 155260.62,
+        "mae_skill_pct": 13.04,
+        "nmae_pct": 9.57
+      },
+      "linear": {
+        "mae_usd": 139960.33,
+        "rmse_usd": 177754.1,
+        "mae_skill_pct": -5.8,
+        "nmae_pct": 11.64
+      },
+      "persistence": {
+        "mae_usd": 132284.61,
+        "rmse_usd": 166342.69,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 11.0
+      }
+    },
+    "kraken_ETH_sell__single": {
+      "n": 28,
+      "mean_actual_usd": 1202181.3,
+      "ewma": {
+        "mae_usd": 130504.96,
+        "rmse_usd": 164807.05,
+        "mae_skill_pct": 1.35,
+        "nmae_pct": 10.86
+      },
+      "forest": {
+        "mae_usd": 114283.79,
+        "rmse_usd": 150609.69,
+        "mae_skill_pct": 13.61,
+        "nmae_pct": 9.51
+      },
+      "linear": {
+        "mae_usd": 139440.0,
+        "rmse_usd": 173624.16,
+        "mae_skill_pct": -5.41,
+        "nmae_pct": 11.6
+      },
+      "persistence": {
+        "mae_usd": 132284.61,
+        "rmse_usd": 166342.69,
+        "mae_skill_pct": 0.0,
+        "nmae_pct": 11.0
+      }
+    }
+  },
+  "execution_experiments": {
+    "exec-buy-q10-nofee": {
+      "BTC__equal_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 10.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 463210.86,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 463210.86,
+        "mean_eff_price": 46321.0858,
+        "mean_slip_vs_exec_mid_bps": 1.42,
+        "mean_slip_vs_issue_mid_bps": 3.674,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__equal_now": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 10.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 463111.16,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 463111.16,
+        "mean_eff_price": 46311.1158,
+        "mean_slip_vs_exec_mid_bps": 1.52,
+        "mean_slip_vs_issue_mid_bps": 1.52,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__forecast_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 10.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 463208.48,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 463208.48,
+        "mean_eff_price": 46320.8484,
+        "mean_slip_vs_exec_mid_bps": 1.369,
+        "mean_slip_vs_issue_mid_bps": 3.623,
+        "mean_coinbase_share_pct": 31.63
+      },
+      "BTC__immediate_single": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 10.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 463118.89,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 463118.89,
+        "mean_eff_price": 46311.8893,
+        "mean_slip_vs_exec_mid_bps": 1.687,
+        "mean_slip_vs_issue_mid_bps": 1.687,
+        "mean_coinbase_share_pct": 0.0
+      },
+      "ETH__equal_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 10.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 15298.65,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 15298.65,
+        "mean_eff_price": 1529.8652,
+        "mean_slip_vs_exec_mid_bps": 0.514,
+        "mean_slip_vs_issue_mid_bps": 0.27,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__equal_now": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 10.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 15298.91,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 15298.91,
+        "mean_eff_price": 1529.8913,
+        "mean_slip_vs_exec_mid_bps": 0.44,
+        "mean_slip_vs_issue_mid_bps": 0.44,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__forecast_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 10.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 15298.25,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 15298.25,
+        "mean_eff_price": 1529.8249,
+        "mean_slip_vs_exec_mid_bps": 0.25,
+        "mean_slip_vs_issue_mid_bps": 0.006,
+        "mean_coinbase_share_pct": 30.2
+      },
+      "ETH__immediate_single": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 10.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 15298.29,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 15298.29,
+        "mean_eff_price": 1529.8287,
+        "mean_slip_vs_exec_mid_bps": 0.03,
+        "mean_slip_vs_issue_mid_bps": 0.03,
+        "mean_coinbase_share_pct": 10.71
+      },
+      "head_to_head_forecast_vs_equal_delayed": {
+        "BTC": {
+          "paired_full_fills": 28,
+          "wins": 18,
+          "ties": 0,
+          "losses": 10,
+          "win_rate_pct": 64.3,
+          "mean_saving_usd": 2.37,
+          "median_saving_usd": 2.7,
+          "mean_saving_bps": 0.051,
+          "total_saving_usd": 66.46
+        },
+        "ETH": {
+          "paired_full_fills": 28,
+          "wins": 26,
+          "ties": 0,
+          "losses": 2,
+          "win_rate_pct": 92.9,
+          "mean_saving_usd": 0.4,
+          "median_saving_usd": 0.46,
+          "mean_saving_bps": 0.263,
+          "total_saving_usd": 11.28
+        }
+      }
+    },
+    "exec-buy-q200-nofee": {
+      "BTC__equal_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 200.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 9274092.68,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 9274092.68,
+        "mean_eff_price": 46370.4634,
+        "mean_slip_vs_exec_mid_bps": 12.082,
+        "mean_slip_vs_issue_mid_bps": 14.338,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__equal_now": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 200.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 9271980.61,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 9271980.61,
+        "mean_eff_price": 46359.9031,
+        "mean_slip_vs_exec_mid_bps": 12.056,
+        "mean_slip_vs_issue_mid_bps": 12.056,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__forecast_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 200.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 9272050.91,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 9272050.91,
+        "mean_eff_price": 46360.2545,
+        "mean_slip_vs_exec_mid_bps": 9.877,
+        "mean_slip_vs_issue_mid_bps": 12.133,
+        "mean_coinbase_share_pct": 31.63
+      },
+      "BTC__immediate_single": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 200.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 9274480.29,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 9274480.29,
+        "mean_eff_price": 46372.4015,
+        "mean_slip_vs_exec_mid_bps": 14.756,
+        "mean_slip_vs_issue_mid_bps": 14.756,
+        "mean_coinbase_share_pct": 0.0
+      },
+      "ETH__equal_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 200.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 306036.41,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 306036.41,
+        "mean_eff_price": 1530.182,
+        "mean_slip_vs_exec_mid_bps": 2.585,
+        "mean_slip_vs_issue_mid_bps": 2.341,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__equal_now": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 200.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 306042.83,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 306042.83,
+        "mean_eff_price": 1530.2142,
+        "mean_slip_vs_exec_mid_bps": 2.55,
+        "mean_slip_vs_issue_mid_bps": 2.55,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__forecast_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 200.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 306032.4,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 306032.4,
+        "mean_eff_price": 1530.162,
+        "mean_slip_vs_exec_mid_bps": 2.454,
+        "mean_slip_vs_issue_mid_bps": 2.21,
+        "mean_coinbase_share_pct": 30.2
+      },
+      "ETH__immediate_single": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 200.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 306051.21,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 306051.21,
+        "mean_eff_price": 1530.2561,
+        "mean_slip_vs_exec_mid_bps": 2.824,
+        "mean_slip_vs_issue_mid_bps": 2.824,
+        "mean_coinbase_share_pct": 0.0
+      },
+      "head_to_head_forecast_vs_equal_delayed": {
+        "BTC": {
+          "paired_full_fills": 28,
+          "wins": 28,
+          "ties": 0,
+          "losses": 0,
+          "win_rate_pct": 100.0,
+          "mean_saving_usd": 2041.77,
+          "median_saving_usd": 2091.59,
+          "mean_saving_bps": 2.202,
+          "total_saving_usd": 57169.64
+        },
+        "ETH": {
+          "paired_full_fills": 28,
+          "wins": 26,
+          "ties": 0,
+          "losses": 2,
+          "win_rate_pct": 92.9,
+          "mean_saving_usd": 4.01,
+          "median_saving_usd": 4.09,
+          "mean_saving_bps": 0.131,
+          "total_saving_usd": 112.17
+        }
+      }
+    },
+    "exec-buy-q25-fees": {
+      "BTC__equal_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1158144.33,
+        "mean_fee_usd": 8106.95,
+        "mean_net_usd": 1166251.28,
+        "mean_eff_price": 46650.0512,
+        "mean_slip_vs_exec_mid_bps": 72.449,
+        "mean_slip_vs_issue_mid_bps": 74.719,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__equal_now": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157892.45,
+        "mean_fee_usd": 8105.18,
+        "mean_net_usd": 1165997.63,
+        "mean_eff_price": 46639.9052,
+        "mean_slip_vs_exec_mid_bps": 72.527,
+        "mean_slip_vs_issue_mid_bps": 72.527,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__forecast_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1158127.12,
+        "mean_fee_usd": 8532.43,
+        "mean_net_usd": 1166659.55,
+        "mean_eff_price": 46666.382,
+        "mean_slip_vs_exec_mid_bps": 75.975,
+        "mean_slip_vs_issue_mid_bps": 78.246,
+        "mean_coinbase_share_pct": 31.63
+      },
+      "BTC__immediate_single": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1158137.13,
+        "mean_fee_usd": 6948.82,
+        "mean_net_usd": 1165085.95,
+        "mean_eff_price": 46603.438,
+        "mean_slip_vs_exec_mid_bps": 64.651,
+        "mean_slip_vs_issue_mid_bps": 64.651,
+        "mean_coinbase_share_pct": 100.0
+      },
+      "ETH__equal_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38247.91,
+        "mean_fee_usd": 267.73,
+        "mean_net_usd": 38515.64,
+        "mean_eff_price": 1540.6256,
+        "mean_slip_vs_exec_mid_bps": 70.853,
+        "mean_slip_vs_issue_mid_bps": 70.607,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__equal_now": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38248.67,
+        "mean_fee_usd": 267.74,
+        "mean_net_usd": 38516.41,
+        "mean_eff_price": 1540.6564,
+        "mean_slip_vs_exec_mid_bps": 70.808,
+        "mean_slip_vs_issue_mid_bps": 70.808,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__forecast_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38247.52,
+        "mean_fee_usd": 282.88,
+        "mean_net_usd": 38530.4,
+        "mean_eff_price": 1541.2159,
+        "mean_slip_vs_exec_mid_bps": 74.712,
+        "mean_slip_vs_issue_mid_bps": 74.466,
+        "mean_coinbase_share_pct": 30.2
+      },
+      "ETH__immediate_single": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38252.33,
+        "mean_fee_usd": 229.51,
+        "mean_net_usd": 38481.84,
+        "mean_eff_price": 1539.2736,
+        "mean_slip_vs_exec_mid_bps": 61.769,
+        "mean_slip_vs_issue_mid_bps": 61.769,
+        "mean_coinbase_share_pct": 100.0
+      },
+      "head_to_head_forecast_vs_equal_delayed": {
+        "BTC": {
+          "paired_full_fills": 28,
+          "wins": 0,
+          "ties": 0,
+          "losses": 28,
+          "win_rate_pct": 0.0,
+          "mean_saving_usd": -408.27,
+          "median_saving_usd": -414.76,
+          "mean_saving_bps": -3.501,
+          "total_saving_usd": -11431.6
+        },
+        "ETH": {
+          "paired_full_fills": 28,
+          "wins": 0,
+          "ties": 0,
+          "losses": 28,
+          "win_rate_pct": 0.0,
+          "mean_saving_usd": -14.76,
+          "median_saving_usd": -14.88,
+          "mean_saving_bps": -3.832,
+          "total_saving_usd": -413.23
+        }
+      }
+    },
+    "exec-buy-q25-nofee": {
+      "BTC__equal_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1158144.33,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 1158144.33,
+        "mean_eff_price": 46325.7733,
+        "mean_slip_vs_exec_mid_bps": 2.432,
+        "mean_slip_vs_issue_mid_bps": 4.687,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__equal_now": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157892.45,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 1157892.45,
+        "mean_eff_price": 46315.6981,
+        "mean_slip_vs_exec_mid_bps": 2.51,
+        "mean_slip_vs_issue_mid_bps": 2.51,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__forecast_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1158127.12,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 1158127.12,
+        "mean_eff_price": 46325.0848,
+        "mean_slip_vs_exec_mid_bps": 2.284,
+        "mean_slip_vs_issue_mid_bps": 4.538,
+        "mean_coinbase_share_pct": 31.63
+      },
+      "BTC__immediate_single": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157930.0,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 1157930.0,
+        "mean_eff_price": 46317.1999,
+        "mean_slip_vs_exec_mid_bps": 2.834,
+        "mean_slip_vs_issue_mid_bps": 2.834,
+        "mean_coinbase_share_pct": 0.0
+      },
+      "ETH__equal_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38247.91,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 38247.91,
+        "mean_eff_price": 1529.9162,
+        "mean_slip_vs_exec_mid_bps": 0.847,
+        "mean_slip_vs_issue_mid_bps": 0.604,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__equal_now": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38248.67,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 38248.67,
+        "mean_eff_price": 1529.9468,
+        "mean_slip_vs_exec_mid_bps": 0.803,
+        "mean_slip_vs_issue_mid_bps": 0.803,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__forecast_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38247.52,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 38247.52,
+        "mean_eff_price": 1529.9007,
+        "mean_slip_vs_exec_mid_bps": 0.746,
+        "mean_slip_vs_issue_mid_bps": 0.502,
+        "mean_coinbase_share_pct": 30.2
+      },
+      "ETH__immediate_single": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38248.39,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 38248.39,
+        "mean_eff_price": 1529.9356,
+        "mean_slip_vs_exec_mid_bps": 0.729,
+        "mean_slip_vs_issue_mid_bps": 0.729,
+        "mean_coinbase_share_pct": 10.71
+      },
+      "head_to_head_forecast_vs_equal_delayed": {
+        "BTC": {
+          "paired_full_fills": 28,
+          "wins": 26,
+          "ties": 0,
+          "losses": 2,
+          "win_rate_pct": 92.9,
+          "mean_saving_usd": 17.21,
+          "median_saving_usd": 18.67,
+          "mean_saving_bps": 0.149,
+          "total_saving_usd": 481.96
+        },
+        "ETH": {
+          "paired_full_fills": 28,
+          "wins": 22,
+          "ties": 0,
+          "losses": 6,
+          "win_rate_pct": 78.6,
+          "mean_saving_usd": 0.39,
+          "median_saving_usd": 0.35,
+          "mean_saving_bps": 0.102,
+          "total_saving_usd": 10.89
+        }
+      }
+    },
+    "exec-buy-q50-nofee": {
+      "BTC__equal_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 50.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 2316580.48,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 2316580.48,
+        "mean_eff_price": 46331.6096,
+        "mean_slip_vs_exec_mid_bps": 3.692,
+        "mean_slip_vs_issue_mid_bps": 5.947,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__equal_now": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 50.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 2316067.13,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 2316067.13,
+        "mean_eff_price": 46321.3425,
+        "mean_slip_vs_exec_mid_bps": 3.729,
+        "mean_slip_vs_issue_mid_bps": 3.729,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__forecast_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 50.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 2316505.95,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 2316505.95,
+        "mean_eff_price": 46330.119,
+        "mean_slip_vs_exec_mid_bps": 3.371,
+        "mean_slip_vs_issue_mid_bps": 5.625,
+        "mean_coinbase_share_pct": 31.63
+      },
+      "BTC__immediate_single": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 50.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 2316195.27,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 2316195.27,
+        "mean_eff_price": 46323.9054,
+        "mean_slip_vs_exec_mid_bps": 4.282,
+        "mean_slip_vs_issue_mid_bps": 4.282,
+        "mean_coinbase_share_pct": 0.0
+      },
+      "ETH__equal_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 50.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 76499.4,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 76499.4,
+        "mean_eff_price": 1529.988,
+        "mean_slip_vs_exec_mid_bps": 1.317,
+        "mean_slip_vs_issue_mid_bps": 1.073,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__equal_now": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 50.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 76500.84,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 76500.84,
+        "mean_eff_price": 1530.0169,
+        "mean_slip_vs_exec_mid_bps": 1.261,
+        "mean_slip_vs_issue_mid_bps": 1.261,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__forecast_delayed": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 50.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 76498.77,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 76498.77,
+        "mean_eff_price": 1529.9753,
+        "mean_slip_vs_exec_mid_bps": 1.233,
+        "mean_slip_vs_issue_mid_bps": 0.99,
+        "mean_coinbase_share_pct": 30.2
+      },
+      "ETH__immediate_single": {
+        "n": 28,
+        "direction": "buy",
+        "requested": 50.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 76501.82,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 76501.82,
+        "mean_eff_price": 1530.0364,
+        "mean_slip_vs_exec_mid_bps": 1.389,
+        "mean_slip_vs_issue_mid_bps": 1.389,
+        "mean_coinbase_share_pct": 14.29
+      },
+      "head_to_head_forecast_vs_equal_delayed": {
+        "BTC": {
+          "paired_full_fills": 28,
+          "wins": 28,
+          "ties": 0,
+          "losses": 0,
+          "win_rate_pct": 100.0,
+          "mean_saving_usd": 74.53,
+          "median_saving_usd": 71.26,
+          "mean_saving_bps": 0.322,
+          "total_saving_usd": 2086.86
+        },
+        "ETH": {
+          "paired_full_fills": 28,
+          "wins": 20,
+          "ties": 0,
+          "losses": 8,
+          "win_rate_pct": 71.4,
+          "mean_saving_usd": 0.64,
+          "median_saving_usd": 0.74,
+          "mean_saving_bps": 0.083,
+          "total_saving_usd": 17.83
+        }
+      }
+    },
+    "exec-sell-q25-fees": {
+      "BTC__equal_delayed": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157561.3,
+        "mean_fee_usd": 8102.91,
+        "mean_net_usd": 1149458.39,
+        "mean_eff_price": 45978.3355,
+        "mean_slip_vs_exec_mid_bps": 72.585,
+        "mean_slip_vs_issue_mid_bps": 70.347,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__equal_now": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157288.27,
+        "mean_fee_usd": 8100.98,
+        "mean_net_usd": 1149187.3,
+        "mean_eff_price": 45967.4919,
+        "mean_slip_vs_exec_mid_bps": 72.69,
+        "mean_slip_vs_issue_mid_bps": 72.69,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__forecast_delayed": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157541.83,
+        "mean_fee_usd": 8476.17,
+        "mean_net_usd": 1149065.66,
+        "mean_eff_price": 45962.6264,
+        "mean_slip_vs_exec_mid_bps": 75.977,
+        "mean_slip_vs_issue_mid_bps": 73.74,
+        "mean_coinbase_share_pct": 33.87
+      },
+      "BTC__immediate_single": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157137.72,
+        "mean_fee_usd": 6942.83,
+        "mean_net_usd": 1150194.89,
+        "mean_eff_price": 46007.7957,
+        "mean_slip_vs_exec_mid_bps": 63.986,
+        "mean_slip_vs_issue_mid_bps": 63.986,
+        "mean_coinbase_share_pct": 100.0
+      },
+      "ETH__equal_delayed": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38240.34,
+        "mean_fee_usd": 267.68,
+        "mean_net_usd": 37972.66,
+        "mean_eff_price": 1518.9065,
+        "mean_slip_vs_exec_mid_bps": 71.122,
+        "mean_slip_vs_issue_mid_bps": 71.364,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__equal_now": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38241.06,
+        "mean_fee_usd": 267.69,
+        "mean_net_usd": 37973.37,
+        "mean_eff_price": 1518.9349,
+        "mean_slip_vs_exec_mid_bps": 71.179,
+        "mean_slip_vs_issue_mid_bps": 71.179,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__forecast_delayed": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38239.94,
+        "mean_fee_usd": 293.08,
+        "mean_net_usd": 37946.86,
+        "mean_eff_price": 1517.8746,
+        "mean_slip_vs_exec_mid_bps": 77.867,
+        "mean_slip_vs_issue_mid_bps": 78.109,
+        "mean_coinbase_share_pct": 16.79
+      },
+      "ETH__immediate_single": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38239.89,
+        "mean_fee_usd": 229.44,
+        "mean_net_usd": 38010.45,
+        "mean_eff_price": 1520.4181,
+        "mean_slip_vs_exec_mid_bps": 61.484,
+        "mean_slip_vs_issue_mid_bps": 61.484,
+        "mean_coinbase_share_pct": 100.0
+      },
+      "head_to_head_forecast_vs_equal_delayed": {
+        "BTC": {
+          "paired_full_fills": 28,
+          "wins": 0,
+          "ties": 0,
+          "losses": 28,
+          "win_rate_pct": 0.0,
+          "mean_saving_usd": -392.73,
+          "median_saving_usd": -402.98,
+          "mean_saving_bps": -3.417,
+          "total_saving_usd": -10996.36
+        },
+        "ETH": {
+          "paired_full_fills": 28,
+          "wins": 0,
+          "ties": 0,
+          "losses": 28,
+          "win_rate_pct": 0.0,
+          "mean_saving_usd": -25.8,
+          "median_saving_usd": -25.79,
+          "mean_saving_bps": -6.794,
+          "total_saving_usd": -722.34
+        }
+      }
+    },
+    "exec-sell-q25-nofee": {
+      "BTC__equal_delayed": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157561.3,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 1157561.3,
+        "mean_eff_price": 46302.4518,
+        "mean_slip_vs_exec_mid_bps": 2.603,
+        "mean_slip_vs_issue_mid_bps": 0.35,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__equal_now": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157288.27,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 1157288.27,
+        "mean_eff_price": 46291.5309,
+        "mean_slip_vs_exec_mid_bps": 2.71,
+        "mean_slip_vs_issue_mid_bps": 2.71,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "BTC__forecast_delayed": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157541.83,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 1157541.83,
+        "mean_eff_price": 46301.6734,
+        "mean_slip_vs_exec_mid_bps": 2.771,
+        "mean_slip_vs_issue_mid_bps": 0.518,
+        "mean_coinbase_share_pct": 33.87
+      },
+      "BTC__immediate_single": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 1157157.84,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 1157157.84,
+        "mean_eff_price": 46286.3136,
+        "mean_slip_vs_exec_mid_bps": 3.836,
+        "mean_slip_vs_issue_mid_bps": 3.836,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__equal_delayed": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38240.34,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 38240.34,
+        "mean_eff_price": 1529.6138,
+        "mean_slip_vs_exec_mid_bps": 1.13,
+        "mean_slip_vs_issue_mid_bps": 1.374,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__equal_now": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38241.06,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 38241.06,
+        "mean_eff_price": 1529.6424,
+        "mean_slip_vs_exec_mid_bps": 1.187,
+        "mean_slip_vs_issue_mid_bps": 1.187,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "ETH__forecast_delayed": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38239.94,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 38239.94,
+        "mean_eff_price": 1529.5977,
+        "mean_slip_vs_exec_mid_bps": 1.235,
+        "mean_slip_vs_issue_mid_bps": 1.479,
+        "mean_coinbase_share_pct": 16.79
+      },
+      "ETH__immediate_single": {
+        "n": 28,
+        "direction": "sell",
+        "requested": 25.0,
+        "full_fills": 28,
+        "fill_rate_pct": 100.0,
+        "mean_gross_usd": 38240.63,
+        "mean_fee_usd": 0.0,
+        "mean_net_usd": 38240.63,
+        "mean_eff_price": 1529.6253,
+        "mean_slip_vs_exec_mid_bps": 1.299,
+        "mean_slip_vs_issue_mid_bps": 1.299,
+        "mean_coinbase_share_pct": 50.0
+      },
+      "head_to_head_forecast_vs_equal_delayed": {
+        "BTC": {
+          "paired_full_fills": 28,
+          "wins": 1,
+          "ties": 0,
+          "losses": 27,
+          "win_rate_pct": 3.6,
+          "mean_saving_usd": -19.46,
+          "median_saving_usd": -16.32,
+          "mean_saving_bps": -0.168,
+          "total_saving_usd": -544.9
+        },
+        "ETH": {
+          "paired_full_fills": 28,
+          "wins": 7,
+          "ties": 0,
+          "losses": 21,
+          "win_rate_pct": 25.0,
+          "mean_saving_usd": -0.4,
+          "median_saving_usd": -0.38,
+          "mean_saving_bps": -0.105,
+          "total_saving_usd": -11.24
+        }
+      }
+    }
+  }
+}

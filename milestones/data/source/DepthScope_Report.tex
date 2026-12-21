@@ -129,7 +129,17 @@ Python collectors subscribe to the public channels without trading credentials, 
 
 Book prices and quantities are decoded as decimals and stored as exact $10^{-8}$ units in C. Updates replace absolute level quantities, zero removes a level, and trades do not decrement the book again. Validation rejects crossed or locked books, verifies Kraken checksums and tracks Coinbase heartbeat consistency. Unavailable book state is flagged in acquisition records. Raw events are batched into ClickHouse and archived as Zstandard-compressed Parquet, partitioned by venue, asset, date and hour.
 
-Raw data is turned into model input in five steps. (1) Per-second sampling: the processor takes the validated book at each receipt-time second, so every venue and asset yields one regular series regardless of message rate. (2) Level aggregation: price and quantity are converted to USD notional and summed within the $\pm0.10\%$ midpoint band to obtain depth, spread and imbalance. (3) Trade aggregation: raw trades are assigned to the same seconds by receipt time and summarized as signed volume and midpoint returns over trailing windows. (4) Target construction: the label for second $t$ is the band depth at $t+60$\,s, so feature windows end at $t$ and never use later data. (5) Exclusion: seconds with unavailable or invalid book state, and rows whose target second is missing, are dropped rather than imputed. Rows from the two venues are joined on the second for combined-venue inputs. Features and targets are produced from the live stream and from replay with the same logic, and evaluation splits will be chronological.
+\newpage
+\subsection{Transformations for model input}
+The same transformations apply to live processing and replay.
+\begin{enumerate}\itemsep0pt
+\item Sample each venue and asset at one-second receipt-time ticks, retaining a status for unavailable or invalid books.
+\item Sum level price times quantity in USD within $0.10\%$ of the midpoint on each side. The best prices give the spread. Imbalance uses ask depth minus bid depth divided by their sum.
+\item Aggregate trades observed before each tick by USD notional. Keep both gross volume and signed flow over 60 seconds. Buyer-initiated trades add to signed flow and seller-initiated trades subtract from it. Invert the maker side reported by \href{https://docs.cdp.coinbase.com/exchange/websocket-feed/channels}{Coinbase Exchange} and use the taker side reported by \href{https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/trade}{Kraken Spot} directly. A trade with unknown side contributes to gross volume and makes signed flow unavailable until it leaves the window.
+\item Build the first rolling features after 60 consecutive seconds with valid books and coverage of both depth bands. A 60-second change needs 61 observations, including the current one. At that point add the depth changes, depth volatility, update counts and signed returns. A gap resets the window.
+\item Encode time using the UTC tick. For combined inputs, match the two venues by asset and second, include time once and compute the relative midpoint difference.
+\item Issue forecasts every five seconds when inputs and current depth are available. For a forecast issued at $t$, use depth at $t+60$\,s as the label. If that depth is unavailable, the forecast is neither scored nor used for training.
+\end{enumerate}
 
 \newpage
 \section{System architecture}
@@ -167,17 +177,25 @@ The archiver writes raw messages, offset manifests and book checkpoints to Seawe
 \end{tabularx}\par
 }
 
+\newpage
 \section{Planned analytical approach and presentation}
 The planned regression task is to predict visible USD liquidity 60 seconds ahead for each venue, asset and trade side. The target will sum asks up to 0.10\% above the future midpoint for buying, or bids down to 0.10\% below it for selling.
 
-Book and trade streams will supply the planned features below, computed per venue and asset from one-second book records and the raw trade stream, with instrument metadata used for validation. Let $b$ and $a$ be the best bid and ask and $m=(a+b)/2$ the midpoint.
+The analytical module uses the features below for each venue and asset. Let $b$ and $a$ be the best bid and ask and $m=(a+b)/2$ the midpoint.
 \begin{itemize}\itemsep0pt
-\item \emph{Depth}: visible USD notional (price $\times$ quantity) of asks up to $1.001\,m$ ($D^{ask}$) and of bids down to $0.999\,m$ ($D^{bid}$), as in the target definition.
-\item \emph{Spread}: $(a-b)/m$ in basis points.
-\item \emph{Imbalance}: $(D^{bid}-D^{ask})/(D^{bid}+D^{ask})\in[-1,1]$.
-\item \emph{Trade flow}: USD volume of buyer-initiated minus seller-initiated trades over a trailing window (length to be tuned), using the source-side field of each trade.
-\item \emph{Volatility}: standard deviation of one-second log midpoint returns over a trailing window.
+\item \emph{Depth}. Visible USD notional of asks up to $1.001\,m$ ($D^{ask}$) and bids down to $0.999\,m$ ($D^{bid}$). The model uses $\log(1+D)$ for each side.
+\item \emph{Spread}. The current $(a-b)/m$ and the mean of this ratio over 30 seconds, both in basis points.
+\item \emph{Imbalance}. $(D^{ask}-D^{bid})/(D^{ask}+D^{bid})$, with zero when total depth is zero. Positive values indicate more visible ask depth.
+\item \emph{Gross trade volume}. For 60-second USD volume $V$ across both sides, the model uses $\log(1+V)$ to represent overall trading activity.
+\item \emph{Signed trade flow}. For 60-second buyer-initiated USD volume minus seller-initiated volume $F$, the model uses $\mathrm{sgn}(F)\log(1+|F|)$ to retain direction while scaling its magnitude.
+\item \emph{Volatility}. Standard deviation of the 59 one-second log midpoint returns within the 60-sample window, in basis points.
+\item \emph{Depth changes and variability}. For each side let $x_t=\log(1+D_t)$. Use $x_t-x_{t-h}$ for $h=5,15,60$ seconds and the population standard deviation of the last 60 values of $x$.
+\item \emph{Book activity}. Count individual price-level updates over 5 and 60 seconds, excluding snapshots. Use $\log(1+n)$ for each count $n$. The count measures changes delivered by the feed, which can batch several updates in one message.
+\item \emph{Price direction}. Signed midpoint returns of $10{,}000\log(m_t/m_{t-h})$ basis points for $h=5,60$ seconds.
+\item \emph{Calendar}. For $s$ seconds since UTC midnight, use the sine and cosine of $2\pi s/86400$ and a Saturday or Sunday indicator.
 \end{itemize}
+With complete history and known trade sides, each venue supplies 23 inputs. The combined model uses 44 inputs by sharing the three calendar values and adding $10{,}000\log(m_{\mathrm{local}}/m_{\mathrm{peer}})$ for the same asset. These counts exclude the intercept.
+
 Online linear regression and an adaptive random forest are candidates, compared with persistence and EWMA baselines. Stream processing will generate the features and forecasts. Archived streams will support chronological evaluation and comparisons between venue-specific and combined inputs. The fee CSV will support later execution-cost experiments.
 
 The proposed presentation layer is a Streamlit application with Plotly charts. It will show per-venue liquidity, future forecasts and observed outcomes, alongside acquisition status and data coverage. Users will select an asset and trade side to inspect the relevant market views.

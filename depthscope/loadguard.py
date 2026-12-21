@@ -2,7 +2,7 @@
 
 from collections import Counter
 
-STAGES = ("processor", "archive", "frames", "raw_clickhouse")
+STAGES = ("processor", "archive", "model", "frames", "raw_clickhouse")
 
 
 class Overload(RuntimeError):
